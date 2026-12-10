@@ -19,6 +19,11 @@
 ---
 
 
+<div align="center">
+  <img src="https://github.com/White-Wolf-dv/White-Wolf-dv/blob/main/Gif/59.gif"  width="500" />
+</div>
+
+
 ## 🌟 Overview
 
 **Had Island** (`HadIsland.csproj`) is a lightweight desktop utility that brings a fluid, macOS-inspired Dynamic Island to the top center of your primary Windows display. It combines hardware-accelerated WPF rendering with low-level Win32 and WinRT APIs to deliver zero-focus-stealing interactions, real-time optical glass refraction, standalone media playback, Windows quick controls, live notifications, and a two-way file shelf.
@@ -63,6 +68,11 @@
 * **🎯 Fullscreen Auto-Hide & Gaming Mode (`Ctrl+Alt+G`):** Automatically hides during fullscreen D3D/presentation apps (`SHQueryUserNotificationState`), or can be completely paused/disabled on demand with **0% background overhead**.
 
 ---
+
+<div align="center">
+  <img src="https://github.com/White-Wolf-dv/White-Wolf-dv/blob/main/Gif/55.gif"  width="500" />
+</div>
+
 
 ## 🗂️ Project Architecture & Structure
 
@@ -123,6 +133,11 @@ HadIsland/
 | 📌 **System Tray** | `Shell_NotifyIcon` (`user32.dll` / `shell32.dll`) | Pure Win32 tray icon & popup menu with zero WinForms overhead |
 
 ---
+
+<div align="center">
+  <img src="https://github.com/White-Wolf-dv/White-Wolf-dv/blob/main/Gif/63.gif"  width="500" />
+</div>
+
 
 ## 💾 Data & Configuration Storage
 
