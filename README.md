@@ -168,7 +168,7 @@ All runtime user data is stored locally under `%LocalAppData%\HadIsland\`:
 
 ### 📋 Prerequisites
 * 🪟 Windows 10 (build `19041` or later) or Windows 11 (`x64`)
-* 🟣 **.NET 11 SDK**
+* 🟣 **.NET 11 SDK or runtime**
 
 ### ▶️ Run in Release Mode
 Run from inside the `HadIsland` project directory:
