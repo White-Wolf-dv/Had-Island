@@ -18,17 +18,6 @@
 
 ---
 
-## 📑 Table of Contents
-
-* [🌟 Overview](#-overview)
-* [🚀 Core Features](#-core-features)
-* [🗂️ Project Architecture & Structure](#️-project-architecture--structure)
-* [⚙️ Technical Highlights](#️-technical-highlights)
-* [💾 Data & Configuration Storage](#-data--configuration-storage)
-* [⌨️ Shortcuts & Interactions](#️-shortcuts--interactions)
-* [🛠️ Build & Run](#️-build--run)
-
----
 
 ## 🌟 Overview
 
