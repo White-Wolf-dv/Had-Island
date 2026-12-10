@@ -127,14 +127,14 @@
                         <Image x:Name="CompactAlbumImage" Stretch="UniformToFill"/>
                         <Path x:Name="CompactMusicFallback"
                               Data="M12,3V13.55A4,4 0 1,0 14,17V7H18V3H12Z"
-                              Fill="#FF8B95FF"
+                              Fill="{DynamicResource AccentSecondaryBrush}"
                               Width="11" Height="11"
                               Stretch="Uniform"
                               HorizontalAlignment="Center"
                               VerticalAlignment="Center"/>
                         <Path x:Name="CompactTimerIcon"
                               Data="M12,20A7,7 0 0,1 5,13A7,7 0 0,1 12,6A7,7 0 0,1 19,13A7,7 0 0,1 12,20M19.03,7.39L20.45,5.97C20,5.46 19.55,5 19.04,4.56L17.62,6C16.07,4.74 14.12,4 12,4A9,9 0 0,0 3,13A9,9 0 0,0 12,22C17,22 21,17.97 21,13C21,10.88 20.26,8.93 19.03,7.39M11,14H13V8H11M15,1H9V3H15V1Z"
-                              Fill="#FFA78BFA"
+                              Fill="{DynamicResource AccentSecondaryBrush}"
                               Width="11" Height="11"
                               Stretch="Uniform"
                               HorizontalAlignment="Center"
@@ -146,14 +146,14 @@
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
                     <TextBlock x:Name="CompactTimerText"
                                Text=""
-                               Foreground="#FFA78BFA"
+                               Foreground="{DynamicResource AccentSecondaryBrush}"
                                FontSize="11"
                                FontWeight="SemiBold"
                                FontFamily="Consolas"
                                VerticalAlignment="Center"
                                Visibility="Collapsed"/>
                     <Border x:Name="CompactUnreadBadge"
-                            Background="#FF7C86FF"
+                            Background="{DynamicResource AccentBrush}"
                             CornerRadius="7"
                             Padding="5,1"
                             Margin="6,0,0,0"
@@ -168,11 +168,11 @@
                             VerticalAlignment="Center"
                             Margin="0,0,22,0"
                             Height="16">
-                    <Border x:Name="VizBar0" Width="2.6" Height="5" CornerRadius="1.3" Background="#FF7C86FF" Margin="1.2,0" VerticalAlignment="Center"/>
-                    <Border x:Name="VizBar1" Width="2.6" Height="10" CornerRadius="1.3" Background="#FF8C94FF" Margin="1.2,0" VerticalAlignment="Center"/>
-                    <Border x:Name="VizBar2" Width="2.6" Height="14" CornerRadius="1.3" Background="#FFA78BFA" Margin="1.2,0" VerticalAlignment="Center"/>
-                    <Border x:Name="VizBar3" Width="2.6" Height="8" CornerRadius="1.3" Background="#FF8C94FF" Margin="1.2,0" VerticalAlignment="Center"/>
-                    <Border x:Name="VizBar4" Width="2.6" Height="5" CornerRadius="1.3" Background="#FF7C86FF" Margin="1.2,0" VerticalAlignment="Center"/>
+                    <Border x:Name="VizBar0" Width="2.6" Height="5" CornerRadius="1.3" Background="{DynamicResource AccentBrush}" Margin="1.2,0" VerticalAlignment="Center"/>
+                    <Border x:Name="VizBar1" Width="2.6" Height="10" CornerRadius="1.3" Background="{DynamicResource AccentBrush}" Margin="1.2,0" VerticalAlignment="Center"/>
+                    <Border x:Name="VizBar2" Width="2.6" Height="14" CornerRadius="1.3" Background="{DynamicResource AccentSecondaryBrush}" Margin="1.2,0" VerticalAlignment="Center"/>
+                    <Border x:Name="VizBar3" Width="2.6" Height="8" CornerRadius="1.3" Background="{DynamicResource AccentBrush}" Margin="1.2,0" VerticalAlignment="Center"/>
+                    <Border x:Name="VizBar4" Width="2.6" Height="5" CornerRadius="1.3" Background="{DynamicResource AccentBrush}" Margin="1.2,0" VerticalAlignment="Center"/>
                 </StackPanel>
             </Grid>
 
@@ -207,7 +207,7 @@
                             CornerRadius="3"
                             HorizontalAlignment="Left"
                             Width="100"
-                            Background="#FF7C86FF"/>
+                            Background="{DynamicResource AccentBrush}"/>
                 </Grid>
 
                 <TextBlock x:Name="HudValueText"
@@ -242,15 +242,15 @@
                         CornerRadius="12"
                         Margin="26,0,12,0"
                         VerticalAlignment="Center"
-                        Background="#287C86FF"
-                        BorderBrush="#40A78BFA"
+                        Background="{DynamicResource AccentSoftBrush}"
+                        BorderBrush="{DynamicResource AccentBorderBrush}"
                         BorderThickness="1"
                         ClipToBounds="True">
                     <Grid>
                         <Image x:Name="BannerAppIcon" Stretch="UniformToFill"/>
                         <Path x:Name="BannerIconFallback"
                               Data="M12,22A2,2 0 0,0 14,20H10A2,2 0 0,0 12,22M18,16V11C18,7.93 16.36,5.36 13.5,4.68V4A1.5,1.5 0 0,0 12,2.5A1.5,1.5 0 0,0 10.5,4V4.68C7.63,5.36 6,7.92 6,11V16L4,18V19H20V18L18,16Z"
-                              Fill="#FFA78BFA"
+                              Fill="{DynamicResource AccentSecondaryBrush}"
                               Width="18" Height="18"
                               Stretch="Uniform"
                               HorizontalAlignment="Center"
@@ -262,7 +262,7 @@
                     <StackPanel Orientation="Horizontal">
                         <TextBlock x:Name="BannerAppNameText"
                                    Text="Windows"
-                                   Foreground="#FFA78BFA"
+                                   Foreground="{DynamicResource AccentSecondaryBrush}"
                                    FontSize="10"
                                    FontWeight="SemiBold"/>
                         <TextBlock Text=" • Now"
@@ -286,7 +286,7 @@
 
                 <Ellipse Grid.Column="2"
                          Width="7" Height="7"
-                         Fill="#FF7C86FF"
+                         Fill="{DynamicResource AccentBrush}"
                          Margin="8,0,26,0"
                          VerticalAlignment="Center"/>
             </Grid>
@@ -326,7 +326,7 @@
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="Alerts"/>
                                 <Border x:Name="TabNotifBadge"
-                                        Background="#FF7C86FF"
+                                        Background="{DynamicResource AccentBrush}"
                                         CornerRadius="6"
                                         Padding="4,0"
                                         Margin="4,0,0,0"
@@ -352,7 +352,7 @@
                                 Click="BtnGamingMode_Click"
                                 ToolTip="Gaming Mode (Ctrl+Alt+G) — Disable island while gaming">
                             <Path Data="M7.97,16L5,19C4.67,19.3 4.23,19.5 3.75,19.5A1.75,1.75 0 0,1 2,17.75V17.5L3,10.12C3.21,7.81 5.14,6 7.5,6H16.5C18.86,6 20.79,7.81 21,10.12L22,17.5V17.75A1.75,1.75 0 0,1 20.25,19.5C19.77,19.5 19.33,19.3 19,19L16.03,16H7.97M7,8V10H5V11H7V13H8V11H10V10H8V8H7M16.5,8A0.75,0.75 0 0,0 15.75,8.75A0.75,0.75 0 0,0 16.5,9.5A0.75,0.75 0 0,0 17.25,8.75A0.75,0.75 0 0,0 16.5,8M14.75,9.75A0.75,0.75 0 0,0 14,10.5A0.75,0.75 0 0,0 14.75,11.25A0.75,0.75 0 0,0 15.5,10.5A0.75,0.75 0 0,0 14.75,9.75M18.25,9.75A0.75,0.75 0 0,0 17.5,10.5A0.75,0.75 0 0,0 18.25,11.25A0.75,0.75 0 0,0 19,10.5A0.75,0.75 0 0,0 18.25,9.75M16.5,11.5A0.75,0.75 0 0,0 15.75,12.25A0.75,0.75 0 0,0 16.5,13A0.75,0.75 0 0,0 17.25,12.25A0.75,0.75 0 0,0 16.5,11.5Z"
-                                  Fill="#FFA78BFA"
+                                  Fill="{DynamicResource AccentSecondaryBrush}"
                                   Width="15" Height="15"
                                   Stretch="Uniform"/>
                         </Button>
@@ -405,7 +405,7 @@
                                 <Image x:Name="ExpandedAlbumImage" Stretch="UniformToFill"/>
                                 <Path x:Name="ExpandedMusicFallback"
                                       Data="M12,3V13.55A4,4 0 1,0 14,17V7H18V3H12Z"
-                                      Fill="#FF8B95FF" Width="34" Height="34" Stretch="Uniform"
+                                      Fill="{DynamicResource AccentSecondaryBrush}" Width="34" Height="34" Stretch="Uniform"
                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Grid>
                         </Border>
@@ -453,7 +453,7 @@
                                   Cursor="Hand"
                                   MouseLeftButtonDown="MediaProgressTrack_MouseDown">
                                 <Border Height="4.5" CornerRadius="2.25" Background="#24FFFFFF" VerticalAlignment="Center"/>
-                                <Border x:Name="MediaProgressBar" Height="4.5" CornerRadius="2.25" HorizontalAlignment="Left" Width="0" Background="#FF7C86FF" VerticalAlignment="Center"/>
+                                <Border x:Name="MediaProgressBar" Height="4.5" CornerRadius="2.25" HorizontalAlignment="Left" Width="0" Background="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
                             </Grid>
                             <Grid Grid.Row="1" Margin="0,1,0,0">
                                 <TextBlock x:Name="TrackElapsedText" Text="0:00" Foreground="#88FFFFFF" FontSize="9.5" FontFamily="Consolas" HorizontalAlignment="Left"/>
@@ -480,7 +480,7 @@
                     <Border Grid.Column="2" CornerRadius="15" Background="{DynamicResource SurfacePanelBrush}" BorderBrush="{DynamicResource SurfacePanelBorderBrush}" BorderThickness="1" Margin="4,8,0,8" Cursor="Hand" MouseLeftButtonDown="QuickDropZone_Click">
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="8">
                             <Path Data="M19,15V19H5V15H3V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V15M11,5V13.17L7.41,9.59L6,11L12,17L18,11L16.59,9.58L13,13.17V5H11Z"
-                                  Fill="#FF949DFF" Width="22" Height="22" Stretch="Uniform" Margin="0,0,0,7"/>
+                                  Fill="{DynamicResource AccentSecondaryBrush}" Width="22" Height="22" Stretch="Uniform" Margin="0,0,0,7"/>
                             <TextBlock Text="File Shelf" Foreground="#EEFFFFFF" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                             <TextBlock x:Name="QuickShelfCountText" Text="Drop files here" Foreground="#88FFFFFF" FontSize="10" HorizontalAlignment="Center" Margin="0,2,0,0"/>
                         </StackPanel>
@@ -671,7 +671,7 @@
                         <Border x:Name="ControlSubPanelBorder"
                                 CornerRadius="14"
                                 Background="#14FFFFFF"
-                                BorderBrush="#2C7C86FF"
+                                BorderBrush="{DynamicResource AccentBorderBrush}"
                                 BorderThickness="1"
                                 Padding="12,8"
                                 Margin="4,2,4,8"
@@ -710,9 +710,9 @@
                                                                 <ColumnDefinition Width="Auto"/>
                                                             </Grid.ColumnDefinitions>
                                                             <Path Data="M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.84 14,18.7V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23M3,9V15H7L12,20V4L7,9H3Z"
-                                                                  Fill="#FFA78BFA" Width="13" Height="13" Stretch="Uniform" Margin="0,0,8,0"/>
+                                                                  Fill="{DynamicResource AccentSecondaryBrush}" Width="13" Height="13" Stretch="Uniform" Margin="0,0,8,0"/>
                                                             <TextBlock Grid.Column="1" Text="{Binding FriendlyName}" Foreground="White" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                                            <TextBlock Grid.Column="2" Text="Active" Foreground="#FF7C86FF" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center">
+                                                            <TextBlock Grid.Column="2" Text="Active" Foreground="{DynamicResource AccentBrush}" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center">
                                                                 <TextBlock.Style>
                                                                     <Style TargetType="TextBlock">
                                                                         <Setter Property="Visibility" Value="Collapsed"/>
@@ -731,7 +731,7 @@
                                         </ItemsControl>
                                         <Button Content="Open Windows Volume Mixer"
                                                 Style="{StaticResource NotchTabButton}"
-                                                Background="#227C86FF"
+                                                Background="{DynamicResource AccentSoftBrush}"
                                                 Foreground="White"
                                                 Margin="0,6,0,0"
                                                 HorizontalAlignment="Left"
@@ -767,7 +767,7 @@
                                         <TextBlock Text="On-Screen Keyboard" Foreground="White" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Button>
                                     <Button Style="{StaticResource QuickTileButton}" Margin="3" Click="BtnAccessSettings_Click">
-                                        <TextBlock Text="All Accessibility Settings" Foreground="#FFA78BFA" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <TextBlock Text="All Accessibility Settings" Foreground="{DynamicResource AccentSecondaryBrush}" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Button>
                                 </UniformGrid>
                             </Grid>
@@ -840,7 +840,7 @@
                                            HorizontalAlignment="Right"/>
                                 <Button Grid.Column="3" Style="{StaticResource IconPillButton}" Padding="4" Click="BtnAudioOutputs_Click" ToolTip="Audio output &amp; mixer">
                                     <Path Data="M3,17V19H9V17H3M3,5V7H13V5H3M13,21V19H21V17H13V15H11V21H13M7,9V11H3V13H7V15H9V9H7M21,13V11H11V13H21M15,9H17V7H21V5H17V3H15V9Z"
-                                          Fill="#FFA78BFA" Width="14" Height="14" Stretch="Uniform"/>
+                                          Fill="{DynamicResource AccentSecondaryBrush}" Width="14" Height="14" Stretch="Uniform"/>
                                 </Button>
                             </Grid>
                         </Grid>
@@ -886,7 +886,7 @@
                         <Grid>
                             <StackPanel x:Name="NotifEmptyState" VerticalAlignment="Center" HorizontalAlignment="Center">
                                 <Path Data="M12,22A2,2 0 0,0 14,20H10A2,2 0 0,0 12,22M18,16V11C18,7.93 16.36,5.36 13.5,4.68V4A1.5,1.5 0 0,0 12,2.5A1.5,1.5 0 0,0 10.5,4V4.68C7.63,5.36 6,7.92 6,11V16L4,18V19H20V18L18,16Z"
-                                      Fill="#558C94FF" Width="28" Height="28" Stretch="Uniform" Margin="0,0,0,6"/>
+                                      Fill="{DynamicResource AccentMutedBrush}" Width="28" Height="28" Stretch="Uniform" Margin="0,0,0,6"/>
                                 <TextBlock Text="No new notifications" Foreground="#CCFFFFFF" FontSize="12" HorizontalAlignment="Center"/>
                                 <TextBlock Text="Windows notifications will appear here and pop in on the Dynamic Island"
                                            Foreground="#77FFFFFF" FontSize="10" HorizontalAlignment="Center" Margin="0,3,0,0"/>
@@ -909,11 +909,11 @@
                                                         <ColumnDefinition Width="Auto"/>
                                                     </Grid.ColumnDefinitions>
 
-                                                    <Border Width="32" Height="32" CornerRadius="9" Background="#247C86FF" Margin="0,0,10,0" VerticalAlignment="Center" ClipToBounds="True">
+                                                    <Border Width="32" Height="32" CornerRadius="9" Background="{DynamicResource AccentSoftBrush}" Margin="0,0,10,0" VerticalAlignment="Center" ClipToBounds="True">
                                                         <Grid>
                                                             <Image Source="{Binding AppIcon}" Stretch="UniformToFill"/>
                                                             <Path Data="M12,22A2,2 0 0,0 14,20H10A2,2 0 0,0 12,22M18,16V11C18,7.93 16.36,5.36 13.5,4.68V4A1.5,1.5 0 0,0 12,2.5A1.5,1.5 0 0,0 10.5,4V4.68C7.63,5.36 6,7.92 6,11V16L4,18V19H20V18L18,16Z"
-                                                                  Fill="#FFA78BFA" Width="15" Height="15" Stretch="Uniform">
+                                                                  Fill="{DynamicResource AccentSecondaryBrush}" Width="15" Height="15" Stretch="Uniform">
                                                                 <Path.Style>
                                                                     <Style TargetType="Path">
                                                                         <Setter Property="Visibility" Value="Collapsed"/>
@@ -930,7 +930,7 @@
 
                                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                         <StackPanel Orientation="Horizontal">
-                                                            <TextBlock Text="{Binding AppName}" Foreground="#FFA78BFA" FontSize="10" FontWeight="SemiBold"/>
+                                                            <TextBlock Text="{Binding AppName}" Foreground="{DynamicResource AccentSecondaryBrush}" FontSize="10" FontWeight="SemiBold"/>
                                                             <TextBlock Text=" • " Foreground="#55FFFFFF" FontSize="10"/>
                                                             <TextBlock Text="{Binding TimeLabel}" Foreground="#66FFFFFF" FontSize="10"/>
                                                         </StackPanel>
@@ -960,7 +960,7 @@
                     <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
                         <Button Content="Test Banner"
                                 Style="{StaticResource NotchTabButton}"
-                                Background="#267C86FF"
+                                Background="{DynamicResource AccentSoftBrush}"
                                 Foreground="White"
                                 Margin="0,0,8,0"
                                 Click="BtnTestNotification_Click"/>
@@ -983,7 +983,7 @@
                         <Grid>
                             <StackPanel x:Name="ShelfEmptyState" VerticalAlignment="Center" HorizontalAlignment="Center">
                                 <Path Data="M10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6H12L10,4Z"
-                                      Fill="#668C94FF" Width="28" Height="28" Stretch="Uniform" Margin="0,0,0,6"/>
+                                      Fill="{DynamicResource AccentMutedBrush}" Width="28" Height="28" Stretch="Uniform" Margin="0,0,0,6"/>
                                 <TextBlock Text="Drag &amp; drop files or folders here" Foreground="#CCFFFFFF" FontSize="12" HorizontalAlignment="Center"/>
                                 <TextBlock Text="Drag items out to send directly to Telegram, Discord, or any app" Foreground="#77FFFFFF" FontSize="10.5" HorizontalAlignment="Center" Margin="0,3,0,0"/>
                             </StackPanel>
@@ -1021,7 +1021,7 @@
                     </Border>
 
                     <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
-                        <Button Content="Drag All Files" Style="{StaticResource NotchTabButton}" Background="#247C86FF" Foreground="White" PreviewMouseLeftButtonDown="BtnDragAll_MouseDown" Margin="0,0,8,0"/>
+                        <Button Content="Drag All Files" Style="{StaticResource NotchTabButton}" Background="{DynamicResource AccentSoftBrush}" Foreground="White" PreviewMouseLeftButtonDown="BtnDragAll_MouseDown" Margin="0,0,8,0"/>
                         <Button Content="Clear Shelf" Style="{StaticResource NotchTabButton}" Background="#1AFFFFFF" Foreground="#FFFB7185" Click="BtnClearShelf_Click"/>
                     </StackPanel>
                 </Grid>
@@ -1047,8 +1047,8 @@
                             <Border x:Name="TimerProgressBar" CornerRadius="2.5" HorizontalAlignment="Left" Width="320">
                                 <Border.Background>
                                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                        <GradientStop Color="#FF6366F1" Offset="0"/>
-                                        <GradientStop Color="#FFA78BFA" Offset="1"/>
+                                        <GradientStop x:Name="TimerGradStart" Color="#FF10B981" Offset="0"/>
+                                        <GradientStop x:Name="TimerGradEnd" Color="#FF4ADE80" Offset="1"/>
                                     </LinearGradientBrush>
                                 </Border.Background>
                             </Border>
@@ -1064,14 +1064,15 @@
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
-                        <Button x:Name="BtnTimerToggle" Content="Start Timer" Style="{StaticResource NotchTabButton}" Background="#FF6E7BFF" Foreground="White" Padding="18,8" FontSize="12" Click="BtnTimerToggle_Click"/>
+                        <Button x:Name="BtnTimerToggle" Content="Start Timer" Style="{StaticResource NotchTabButton}" Background="{DynamicResource AccentBrush}" Foreground="White" Padding="18,8" FontSize="12" Click="BtnTimerToggle_Click"/>
                         <Button Content="Reset" Style="{StaticResource NotchTabButton}" Background="#1AFFFFFF" Foreground="#CCFFFFFF" Padding="18,6" Margin="0,8,0,0" Click="BtnTimerReset_Click"/>
                     </StackPanel>
                 </Grid>
 
                 <!-- ================= TAB 6: SETTINGS ================= -->
-                <Grid x:Name="SettingsTabView" Grid.Row="1" Margin="22,6,22,16" Height="194" VerticalAlignment="Top" Visibility="Collapsed">
+                <Grid x:Name="SettingsTabView" Grid.Row="1" Margin="22,4,22,14" Height="244" VerticalAlignment="Top" Visibility="Collapsed">
                     <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
@@ -1082,8 +1083,8 @@
                             Background="{DynamicResource SurfacePanelBrush}"
                             BorderBrush="{DynamicResource SurfacePanelBorderBrush}"
                             BorderThickness="1"
-                            Padding="10,6"
-                            Margin="0,0,0,10">
+                            Padding="10,5"
+                            Margin="0,0,0,7">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
@@ -1092,7 +1093,7 @@
 
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <Path Data="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20V4Z"
-                                      Fill="#FFA78BFA"
+                                      Fill="{DynamicResource AccentSecondaryBrush}"
                                       Width="14" Height="14"
                                       Stretch="Uniform"
                                       Margin="0,0,8,0"/>
@@ -1136,8 +1137,48 @@
                         </Grid>
                     </Border>
 
+                    <!-- Icon & Accent Color Picker -->
+                    <Border Grid.Row="1"
+                            CornerRadius="12"
+                            Background="{DynamicResource SurfacePanelBrush}"
+                            BorderBrush="{DynamicResource SurfacePanelBorderBrush}"
+                            BorderThickness="1"
+                            Padding="10,5"
+                            Margin="0,0,0,8">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Data="M17.5,12A1.5,1.5 0 0,1 16,10.5A1.5,1.5 0 0,1 17.5,9A1.5,1.5 0 0,1 19,10.5A1.5,1.5 0 0,1 17.5,12M14.5,8A1.5,1.5 0 0,1 13,6.5A1.5,1.5 0 0,1 14.5,5A1.5,1.5 0 0,1 16,6.5A1.5,1.5 0 0,1 14.5,8M9.5,8A1.5,1.5 0 0,1 8,6.5A1.5,1.5 0 0,1 9.5,5A1.5,1.5 0 0,1 11,6.5A1.5,1.5 0 0,1 9.5,8M6.5,12A1.5,1.5 0 0,1 5,10.5A1.5,1.5 0 0,1 6.5,9A1.5,1.5 0 0,1 8,10.5A1.5,1.5 0 0,1 6.5,12M12,3A9,9 0 0,0 3,12A9,9 0 0,0 12,21A1.5,1.5 0 0,0 13.5,19.5C13.5,19.11 13.35,18.76 13.11,18.5C12.88,18.23 12.73,17.88 12.73,17.5A1.5,1.5 0 0,1 14.23,16H16A5,5 0 0,0 21,11C21,6.58 16.97,3 12,3Z"
+                                      Fill="{DynamicResource AccentSecondaryBrush}"
+                                      Width="14" Height="14"
+                                      Stretch="Uniform"
+                                      Margin="0,0,8,0"/>
+                                <StackPanel>
+                                    <TextBlock Text="Icon &amp; Accent Color" Foreground="White" FontSize="11.5" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="AccentColorLabel" Text="Violet" Foreground="#88FFFFFF" FontSize="9.5"/>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <StackPanel x:Name="AccentSwatchesPanel" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="SwatchViolet"  Style="{StaticResource ColorSwatchButton}" Background="#FF7C86FF" Tag="Violet"  ToolTip="Violet"       Click="AccentSwatch_Click"/>
+                                <Button x:Name="SwatchBlue"    Style="{StaticResource ColorSwatchButton}" Background="#FF3B82F6" Tag="Blue"    ToolTip="Ocean Blue"   Click="AccentSwatch_Click"/>
+                                <Button x:Name="SwatchCyan"    Style="{StaticResource ColorSwatchButton}" Background="#FF06B6D4" Tag="Cyan"    ToolTip="Sky Cyan"     Click="AccentSwatch_Click"/>
+                                <Button x:Name="SwatchEmerald" Style="{StaticResource ColorSwatchButton}" Background="#FF10B981" Tag="Emerald" ToolTip="Emerald"      Click="AccentSwatch_Click"/>
+                                <Button x:Name="SwatchAmber"   Style="{StaticResource ColorSwatchButton}" Background="#FFF59E0B" Tag="Amber"   ToolTip="Amber Gold"   Click="AccentSwatch_Click"/>
+                                <Button x:Name="SwatchOrange"  Style="{StaticResource ColorSwatchButton}" Background="#FFF97316" Tag="Orange"  ToolTip="Sunset Orange" Click="AccentSwatch_Click"/>
+                                <Button x:Name="SwatchRose"    Style="{StaticResource ColorSwatchButton}" Background="#FFEC4899" Tag="Rose"    ToolTip="Rose Pink"    Click="AccentSwatch_Click"/>
+                                <Button x:Name="SwatchCrimson" Style="{StaticResource ColorSwatchButton}" Background="#FFEF4444" Tag="Crimson" ToolTip="Crimson Red"  Click="AccentSwatch_Click"/>
+                                <Button x:Name="SwatchSilver"  Style="{StaticResource ColorSwatchButton}" Background="#FFE4E4E7" Tag="Silver"  ToolTip="Pure Silver"  Click="AccentSwatch_Click"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
                     <!-- Behavior Toggles -->
-                    <Grid Grid.Row="1">
+                    <Grid Grid.Row="2">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="20"/>

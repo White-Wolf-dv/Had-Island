@@ -5,6 +5,9 @@
     <Application.Resources>
         <SolidColorBrush x:Key="AccentBrush" Color="#FF7C86FF"/>
         <SolidColorBrush x:Key="AccentSecondaryBrush" Color="#FFA78BFA"/>
+        <SolidColorBrush x:Key="AccentSoftBrush" Color="#267C86FF"/>
+        <SolidColorBrush x:Key="AccentBorderBrush" Color="#48A78BFA"/>
+        <SolidColorBrush x:Key="AccentMutedBrush" Color="#668C94FF"/>
         <SolidColorBrush x:Key="TileOffBrush" Color="#18FFFFFF"/>
         <SolidColorBrush x:Key="TileOffBorderBrush" Color="#22FFFFFF"/>
         <SolidColorBrush x:Key="SurfacePanelBrush" Color="#12FFFFFF"/>
@@ -16,6 +19,41 @@
             <GradientStop Color="#FF6366F1" Offset="0"/>
             <GradientStop Color="#FF8B5CF6" Offset="1"/>
         </LinearGradientBrush>
+
+        <LinearGradientBrush x:Key="AccentGradientBrush" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#FF6366F1" Offset="0"/>
+            <GradientStop Color="#FFA78BFA" Offset="1"/>
+        </LinearGradientBrush>
+
+        <!-- Circular Color Swatch Button for Settings Accent Picker -->
+        <Style x:Key="ColorSwatchButton" TargetType="Button">
+            <Setter Property="Width" Value="20"/>
+            <Setter Property="Height" Value="20"/>
+            <Setter Property="Margin" Value="2.5,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Ellipse x:Name="OuterRing"
+                                     Stroke="{TemplateBinding BorderBrush}"
+                                     StrokeThickness="2"/>
+                            <Ellipse x:Name="Dot"
+                                     Margin="3"
+                                     Fill="{TemplateBinding Background}"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Dot" Property="Margin" Value="2"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
         <!-- Sleek Apple-style pill icon button -->
         <Style x:Key="IconPillButton" TargetType="Button">
@@ -98,7 +136,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#48A78BFA"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="Bd" Property="Opacity" Value="0.82"/>
@@ -126,14 +164,7 @@
                                     <RepeatButton Command="Slider.DecreaseLarge" Focusable="False">
                                         <RepeatButton.Template>
                                             <ControlTemplate TargetType="RepeatButton">
-                                                <Border Height="6" CornerRadius="3,0,0,3">
-                                                    <Border.Background>
-                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                                            <GradientStop Color="#FF6366F1" Offset="0"/>
-                                                            <GradientStop Color="#FFA78BFA" Offset="1"/>
-                                                        </LinearGradientBrush>
-                                                    </Border.Background>
-                                                </Border>
+                                                <Border Height="6" CornerRadius="3,0,0,3" Background="{DynamicResource AccentGradientBrush}"/>
                                             </ControlTemplate>
                                         </RepeatButton.Template>
                                     </RepeatButton>
@@ -154,7 +185,7 @@
                                                 <Border Width="15" Height="15"
                                                         CornerRadius="7.5"
                                                         Background="#FFFFFFFF"
-                                                        BorderBrush="#FF7C86FF"
+                                                        BorderBrush="{DynamicResource AccentBrush}"
                                                         BorderThickness="2">
                                                     <Border.Effect>
                                                         <DropShadowEffect Color="Black" BlurRadius="6" ShadowDepth="1" Opacity="0.5"/>
@@ -192,7 +223,7 @@
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Track" Property="Background" Value="#FF6E7BFF"/>
+                                <Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentBrush}"/>
                                 <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right"/>
                             </Trigger>
                         </ControlTemplate.Triggers>

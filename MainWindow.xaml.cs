@@ -73,11 +73,21 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _focusTimer;
     private readonly DispatcherTimer _backdropTimer;
 
-    // High-Precision Focus Timer State
+    // Accent Theme Palette State
+    private Color _accentPrimary = Color.FromRgb(124, 134, 255);
+    private Color _accentSecondary = Color.FromRgb(167, 139, 250);
+    private Color _accentGradStart = Color.FromRgb(99, 102, 241);
+    private Color _accentGradEnd = Color.FromRgb(139, 92, 246);
+    private Button[] _accentSwatches = [];
+
+    // High-Precision Focus Timer State + Smooth Color Animation (Green -> Yellow -> Red)
     private TimeSpan _focusRemaining = TimeSpan.FromMinutes(25);
     private TimeSpan _focusPreset = TimeSpan.FromMinutes(25);
     private DateTime _focusEndUtc;
     private bool _focusRunning;
+    private double _timerCurR1 = 16, _timerCurG1 = 185, _timerCurB1 = 129;   // Gradient start (Green)
+    private double _timerCurR2 = 74, _timerCurG2 = 222, _timerCurB2 = 128;   // Gradient end / text (Bright Green)
+    private double _timerPulsePhase;
 
     // File Shelf Drag-Out
     private Point _dragStartPoint;
@@ -140,9 +150,11 @@ public partial class MainWindow : Window
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
         _vizBars = [VizBar0, VizBar1, VizBar2, VizBar3, VizBar4];
+        _accentSwatches = [SwatchViolet, SwatchBlue, SwatchCyan, SwatchEmerald, SwatchAmber, SwatchOrange, SwatchRose, SwatchCrimson, SwatchSilver];
 
         CenterAtTopOfPrimaryMonitor();
         ApplyWin32NoActivateFlags();
+        ApplyAccentColor(_settingsService.Current.AccentColorName, save: false);
         SyncSettingsToUi();
         ApplyTheme(_settingsService.Current.UseLiquidGlass, instant: true);
         SelectTab(ExpandedTab.Media);
@@ -303,7 +315,7 @@ public partial class MainWindow : Window
     {
         ExpandedTab.ControlCenter => 336,
         ExpandedTab.Notifications => 306,
-        ExpandedTab.Settings => 246,
+        ExpandedTab.Settings => 296,
         _ => 214
     };
 
@@ -539,7 +551,7 @@ public partial class MainWindow : Window
             ? (Brush)FindResource("TileOnBrush")
             : (Brush)FindResource("TileOffBrush");
         tile.BorderBrush = active
-            ? new SolidColorBrush(Color.FromArgb(140, 167, 139, 250))
+            ? new SolidColorBrush(Color.FromArgb(145, _accentSecondary.R, _accentSecondary.G, _accentSecondary.B))
             : (Brush)FindResource("TileOffBorderBrush");
     }
 
@@ -772,8 +784,9 @@ public partial class MainWindow : Window
             CompactMusicFallback.Visibility = Visibility.Visible;
         }
 
-        var accentBrush = new SolidColorBrush(info.AccentColor);
-        var glowBrush = new SolidColorBrush(Color.FromArgb(95, info.AccentColor.R, info.AccentColor.G, info.AccentColor.B));
+        Color effectiveAccent = info.Thumbnail is not null ? info.AccentColor : _accentPrimary;
+        var accentBrush = new SolidColorBrush(effectiveAccent);
+        var glowBrush = new SolidColorBrush(Color.FromArgb(95, effectiveAccent.R, effectiveAccent.G, effectiveAccent.B));
         AlbumGlow.Background = glowBrush;
         MediaProgressBar.Background = accentBrush;
         foreach (var bar in _vizBars) bar.Background = accentBrush;
@@ -942,7 +955,7 @@ public partial class MainWindow : Window
         HudIconPath.Fill = muted ? new SolidColorBrush(Color.FromRgb(251, 113, 133)) : Brushes.White;
         HudProgressFill.Background = muted
             ? new SolidColorBrush(Color.FromRgb(251, 113, 133))
-            : new SolidColorBrush(Color.FromRgb(124, 134, 255));
+            : new SolidColorBrush(_accentPrimary);
         HudProgressFill.Width = (muted ? 0 : volume) * 190.0;
         HudValueText.Text = muted ? "Mute" : $"{pct}%";
 
@@ -1181,9 +1194,9 @@ public partial class MainWindow : Window
         }
     }
 
-    private static void HighlightTab(Button btn, bool active)
+    private void HighlightTab(Button btn, bool active)
     {
-        btn.Background = active ? new SolidColorBrush(Color.FromArgb(48, 124, 134, 255)) : Brushes.Transparent;
+        btn.Background = active ? new SolidColorBrush(Color.FromArgb(56, _accentPrimary.R, _accentPrimary.G, _accentPrimary.B)) : Brushes.Transparent;
         btn.Foreground = active ? Brushes.White : new SolidColorBrush(Color.FromArgb(155, 255, 255, 255));
     }
 
@@ -1276,7 +1289,7 @@ public partial class MainWindow : Window
     private void BtnClearShelf_Click(object sender, RoutedEventArgs e) => _shelfService.Clear();
 
     // =========================================================================
-    // Focus Timer (Wall-Clock Precision, Real-Time 100ms Updates)
+    // Focus Timer (Wall-Clock Precision + Smooth Green -> Yellow -> Red Color Animation)
     // =========================================================================
 
     private void BtnTimerPreset_Click(object sender, RoutedEventArgs e)
@@ -1287,6 +1300,7 @@ public partial class MainWindow : Window
             _focusRemaining = _focusPreset;
             if (_focusRunning)
                 _focusEndUtc = DateTime.UtcNow.Add(_focusRemaining);
+            SnapTimerColorForRatio(1.0);
             UpdateTimerTexts();
         }
     }
@@ -1297,7 +1311,10 @@ public partial class MainWindow : Window
         if (_focusRunning)
         {
             if (_focusRemaining <= TimeSpan.Zero)
+            {
                 _focusRemaining = _focusPreset;
+                SnapTimerColorForRatio(1.0);
+            }
             _focusEndUtc = DateTime.UtcNow.Add(_focusRemaining);
             _focusTimer.Start();
             BtnTimerToggle.Content = "Pause";
@@ -1320,6 +1337,7 @@ public partial class MainWindow : Window
         _focusTimer.Stop();
         _focusRemaining = _focusPreset;
         BtnTimerToggle.Content = "Start Timer";
+        SnapTimerColorForRatio(1.0);
         UpdateTimerTexts();
         UpdateCompactLeftIcon();
     }
@@ -1345,15 +1363,38 @@ public partial class MainWindow : Window
 
             System.Media.SystemSounds.Exclamation.Play();
 
+            var doneColor = Color.FromRgb(248, 113, 113);
             HudIconPath.Data = Geometry.Parse(BoltIconData);
-            HudIconPath.Fill = new SolidColorBrush(Color.FromRgb(167, 139, 250));
-            HudProgressFill.Background = new SolidColorBrush(Color.FromRgb(167, 139, 250));
+            HudIconPath.Fill = new SolidColorBrush(doneColor);
+            HudProgressFill.Background = new SolidColorBrush(doneColor);
             HudProgressFill.Width = 190.0;
             HudValueText.Text = "Done!";
             TransitionTo(NotchState.TransientHud);
             _hudDismissTimer.Stop();
             _hudDismissTimer.Start();
         }
+    }
+
+    private static (Color Start, Color End) GetTargetTimerColors(double ratio)
+    {
+        // 100% -> 30%: Vibrant Green
+        if (ratio > 0.30)
+            return (Color.FromRgb(16, 185, 129), Color.FromRgb(74, 222, 128));
+
+        // 30% -> 10%: Warm Yellow / Amber
+        if (ratio > 0.10)
+            return (Color.FromRgb(245, 158, 11), Color.FromRgb(250, 204, 21));
+
+        // 10% -> 0%: Critical Red
+        return (Color.FromRgb(220, 38, 38), Color.FromRgb(248, 113, 113));
+    }
+
+    private void SnapTimerColorForRatio(double ratio)
+    {
+        var (c1, c2) = GetTargetTimerColors(ratio);
+        _timerCurR1 = c1.R; _timerCurG1 = c1.G; _timerCurB1 = c1.B;
+        _timerCurR2 = c2.R; _timerCurG2 = c2.G; _timerCurB2 = c2.B;
+        _timerPulsePhase = 0;
     }
 
     private void UpdateTimerTexts()
@@ -1378,6 +1419,53 @@ public partial class MainWindow : Window
             ? Math.Clamp(_focusRemaining.TotalSeconds / _focusPreset.TotalSeconds, 0, 1)
             : 0;
         TimerProgressBar.Width = ratio * trackWidth;
+
+        // Smoothly animate timer color across 100%->30% (Green), 30%->10% (Yellow), 10%->0% (Red)
+        var (targetStart, targetEnd) = GetTargetTimerColors(ratio);
+        double lerp = _focusRunning ? 0.22 : 1.0;
+
+        _timerCurR1 += (targetStart.R - _timerCurR1) * lerp;
+        _timerCurG1 += (targetStart.G - _timerCurG1) * lerp;
+        _timerCurB1 += (targetStart.B - _timerCurB1) * lerp;
+
+        _timerCurR2 += (targetEnd.R - _timerCurR2) * lerp;
+        _timerCurG2 += (targetEnd.G - _timerCurG2) * lerp;
+        _timerCurB2 += (targetEnd.B - _timerCurB2) * lerp;
+
+        var liveStart = Color.FromRgb((byte)Math.Clamp(_timerCurR1, 0, 255), (byte)Math.Clamp(_timerCurG1, 0, 255), (byte)Math.Clamp(_timerCurB1, 0, 255));
+        var liveEnd = Color.FromRgb((byte)Math.Clamp(_timerCurR2, 0, 255), (byte)Math.Clamp(_timerCurG2, 0, 255), (byte)Math.Clamp(_timerCurB2, 0, 255));
+        var liveBrush = new SolidColorBrush(liveEnd);
+
+        TimerGradStart.Color = liveStart;
+        TimerGradEnd.Color = liveEnd;
+        TimerLiveDot.Fill = liveBrush;
+        CompactTimerText.Foreground = liveBrush;
+        CompactTimerIcon.Fill = liveBrush;
+
+        if (_focusRunning)
+        {
+            ExpandedTimerDisplay.Foreground = liveBrush;
+
+            // Subtle urgency breathing pulse during the final 10% red zone
+            if (ratio <= 0.10)
+            {
+                _timerPulsePhase += 0.35;
+                double pulse = 0.62 + 0.38 * Math.Sin(_timerPulsePhase);
+                TimerLiveDot.Opacity = pulse;
+                CompactTimerText.Opacity = 0.72 + 0.28 * Math.Sin(_timerPulsePhase);
+            }
+            else
+            {
+                TimerLiveDot.Opacity = 1.0;
+                CompactTimerText.Opacity = 1.0;
+            }
+        }
+        else
+        {
+            ExpandedTimerDisplay.Foreground = Brushes.White;
+            TimerLiveDot.Opacity = 1.0;
+            CompactTimerText.Opacity = 1.0;
+        }
     }
 
     // =========================================================================
@@ -1587,15 +1675,7 @@ public partial class MainWindow : Window
             Application.Current.Resources["TileShellBrush"] = new SolidColorBrush(Color.FromArgb(22, 14, 16, 26));
             Application.Current.Resources["TileShellBorderBrush"] = subtleRim;
 
-            var glassOn = new LinearGradientBrush
-            {
-                StartPoint = new Point(0, 0),
-                EndPoint = new Point(1, 1)
-            };
-            glassOn.GradientStops.Add(new GradientStop(Color.FromArgb(205, 99, 102, 241), 0.0));
-            glassOn.GradientStops.Add(new GradientStop(Color.FromArgb(205, 168, 85, 247), 1.0));
-            glassOn.Freeze();
-            Application.Current.Resources["TileOnBrush"] = glassOn;
+            RebuildAccentTileBrush(useLiquidGlass: true);
         }
         else
         {
@@ -1617,15 +1697,7 @@ public partial class MainWindow : Window
             Application.Current.Resources["TileShellBrush"] = new SolidColorBrush(Color.FromArgb(18, 255, 255, 255));
             Application.Current.Resources["TileShellBorderBrush"] = new SolidColorBrush(Color.FromArgb(28, 255, 255, 255));
 
-            var classicOn = new LinearGradientBrush
-            {
-                StartPoint = new Point(0, 0),
-                EndPoint = new Point(1, 1)
-            };
-            classicOn.GradientStops.Add(new GradientStop(Color.FromRgb(99, 102, 241), 0.0));
-            classicOn.GradientStops.Add(new GradientStop(Color.FromRgb(139, 92, 246), 1.0));
-            classicOn.Freeze();
-            Application.Current.Resources["TileOnBrush"] = classicOn;
+            RebuildAccentTileBrush(useLiquidGlass: false);
         }
 
         if (_state == NotchState.Expanded)
@@ -1648,6 +1720,105 @@ public partial class MainWindow : Window
             _springGlassAlpha.Target = targetAlpha;
             EnsureRenderLoopActive();
         }
+    }
+
+    // =========================================================================
+    // Icon & Accent Color Engine (9 Curated Apple-Style Palettes)
+    // =========================================================================
+
+    private void AccentSwatch_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is string name)
+        {
+            ApplyAccentColor(name, save: true);
+        }
+    }
+
+    private void ApplyAccentColor(string? colorName, bool save)
+    {
+        string normalized = string.IsNullOrWhiteSpace(colorName) ? "Violet" : colorName;
+
+        (string label, Color primary, Color secondary, Color gradStart, Color gradEnd) = normalized switch
+        {
+            "Blue"    => ("Ocean Blue",    Color.FromRgb(59, 130, 246),  Color.FromRgb(96, 165, 250),  Color.FromRgb(37, 99, 235),   Color.FromRgb(96, 165, 250)),
+            "Cyan"    => ("Sky Cyan",      Color.FromRgb(6, 182, 212),   Color.FromRgb(56, 189, 248),  Color.FromRgb(8, 145, 178),   Color.FromRgb(56, 189, 248)),
+            "Emerald" => ("Emerald",       Color.FromRgb(16, 185, 129),  Color.FromRgb(52, 211, 153),  Color.FromRgb(5, 150, 105),   Color.FromRgb(52, 211, 153)),
+            "Amber"   => ("Amber Gold",    Color.FromRgb(245, 158, 11),  Color.FromRgb(251, 191, 36),  Color.FromRgb(217, 119, 6),   Color.FromRgb(251, 191, 36)),
+            "Orange"  => ("Sunset Orange", Color.FromRgb(249, 115, 22),  Color.FromRgb(251, 146, 60),  Color.FromRgb(234, 88, 12),   Color.FromRgb(251, 146, 60)),
+            "Rose"    => ("Rose Pink",     Color.FromRgb(236, 72, 153),  Color.FromRgb(244, 114, 182), Color.FromRgb(219, 39, 119),  Color.FromRgb(244, 114, 182)),
+            "Crimson" => ("Crimson Red",   Color.FromRgb(239, 68, 68),   Color.FromRgb(251, 113, 133), Color.FromRgb(220, 38, 38),   Color.FromRgb(251, 113, 133)),
+            "Silver"  => ("Pure Silver",   Color.FromRgb(212, 212, 216), Color.FromRgb(244, 244, 245), Color.FromRgb(161, 161, 170), Color.FromRgb(244, 244, 245)),
+            _         => ("Violet",        Color.FromRgb(124, 134, 255), Color.FromRgb(167, 139, 250), Color.FromRgb(99, 102, 241),  Color.FromRgb(139, 92, 246))
+        };
+
+        _accentPrimary = primary;
+        _accentSecondary = secondary;
+        _accentGradStart = gradStart;
+        _accentGradEnd = gradEnd;
+
+        if (save)
+        {
+            _settingsService.Current.AccentColorName = normalized;
+            _settingsService.Save();
+        }
+
+        // Update all DynamicResource accent brushes across the entire application immediately
+        var primaryBrush = new SolidColorBrush(primary);
+        var secondaryBrush = new SolidColorBrush(secondary);
+        var softBrush = new SolidColorBrush(Color.FromArgb(44, primary.R, primary.G, primary.B));
+        var borderBrush = new SolidColorBrush(Color.FromArgb(90, secondary.R, secondary.G, secondary.B));
+        var mutedBrush = new SolidColorBrush(Color.FromArgb(108, primary.R, primary.G, primary.B));
+
+        var gradBrush = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0) };
+        gradBrush.GradientStops.Add(new GradientStop(gradStart, 0.0));
+        gradBrush.GradientStops.Add(new GradientStop(secondary, 1.0));
+        gradBrush.Freeze();
+
+        Application.Current.Resources["AccentBrush"] = primaryBrush;
+        Application.Current.Resources["AccentSecondaryBrush"] = secondaryBrush;
+        Application.Current.Resources["AccentSoftBrush"] = softBrush;
+        Application.Current.Resources["AccentBorderBrush"] = borderBrush;
+        Application.Current.Resources["AccentMutedBrush"] = mutedBrush;
+        Application.Current.Resources["AccentGradientBrush"] = gradBrush;
+
+        RebuildAccentTileBrush(_settingsService.Current.UseLiquidGlass);
+
+        // Update swatch selection rings & label
+        AccentColorLabel.Text = label;
+        foreach (var swatch in _accentSwatches)
+        {
+            bool isSelected = string.Equals(swatch.Tag?.ToString(), normalized, StringComparison.OrdinalIgnoreCase);
+            swatch.BorderBrush = isSelected ? Brushes.White : Brushes.Transparent;
+        }
+
+        // Re-tint active tabs, mode buttons, quick tiles, and fallback media UI
+        HighlightTab(TabBtnMedia, _activeTab == ExpandedTab.Media);
+        HighlightTab(TabBtnControl, _activeTab == ExpandedTab.ControlCenter);
+        HighlightTab(TabBtnNotif, _activeTab == ExpandedTab.Notifications);
+        HighlightTab(TabBtnShelf, _activeTab == ExpandedTab.Shelf);
+        HighlightTab(TabBtnTimer, _activeTab == ExpandedTab.Timer);
+        HighlightTab(TabBtnSettings, _activeTab == ExpandedTab.Settings);
+        HighlightTab(BtnThemeClassic, !_settingsService.Current.UseLiquidGlass);
+        HighlightTab(BtnThemeLiquidGlass, _settingsService.Current.UseLiquidGlass);
+        UpdateMediaModeButtons();
+        ApplyQuickSettingsUi(_quickSettingsService.Current);
+
+        if (ActiveMediaInfo.Thumbnail is null)
+            ApplyMediaInfo(ActiveMediaInfo);
+    }
+
+    private void RebuildAccentTileBrush(bool useLiquidGlass)
+    {
+        byte alpha = useLiquidGlass ? (byte)208 : (byte)255;
+        var brush = new LinearGradientBrush
+        {
+            StartPoint = new Point(0, 0),
+            EndPoint = new Point(1, 1)
+        };
+        brush.GradientStops.Add(new GradientStop(Color.FromArgb(alpha, _accentGradStart.R, _accentGradStart.G, _accentGradStart.B), 0.0));
+        brush.GradientStops.Add(new GradientStop(Color.FromArgb(alpha, _accentGradEnd.R, _accentGradEnd.G, _accentGradEnd.B), 1.0));
+        brush.Freeze();
+        Application.Current.Resources["TileOnBrush"] = brush;
     }
 
     private void SyncSettingsToUi()
