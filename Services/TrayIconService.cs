@@ -17,6 +17,7 @@ public sealed class TrayIconService : IDisposable
     private const uint CmdToggleExpand = 1001;
     private const uint CmdToggleGamingMode = 1002;
     private const uint CmdOpenControlCenter = 1003;
+    private const uint CmdOpenApps = 1009;
     private const uint CmdOpenNotifications = 1004;
     private const uint CmdToggleLiquidGlass = 1005;
     private const uint CmdAutoHide = 1006;
@@ -32,9 +33,12 @@ public sealed class TrayIconService : IDisposable
     private HwndSource? _hwndSource;
     private readonly SettingsService _settings;
 
+    public bool AllowWindowActivation { get; set; }
+
     public event Action? ToggleExpandRequested;
     public event Action? ToggleGamingModeRequested;
     public event Action? OpenControlCenterRequested;
+    public event Action? OpenAppsRequested;
     public event Action? OpenNotificationsRequested;
     public event Action? SettingsChanged;
     public event Action? ExitRequested;
@@ -110,8 +114,8 @@ public sealed class TrayIconService : IDisposable
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        // Prevent clicking inside the island from stealing focus from active apps/games
-        if (msg == Win32Interop.WM_MOUSEACTIVATE)
+        // Prevent clicking inside the island from stealing focus unless inline text input is open
+        if (msg == Win32Interop.WM_MOUSEACTIVATE && !AllowWindowActivation)
         {
             handled = true;
             return new IntPtr(Win32Interop.MA_NOACTIVATE);
@@ -158,6 +162,7 @@ public sealed class TrayIconService : IDisposable
 
             Win32Interop.AppendMenu(menu, Win32Interop.MF_STRING, new UIntPtr(CmdToggleExpand), "Toggle Had Island");
             Win32Interop.AppendMenu(menu, Win32Interop.MF_STRING, new UIntPtr(CmdOpenControlCenter), "Open Control Center");
+            Win32Interop.AppendMenu(menu, Win32Interop.MF_STRING, new UIntPtr(CmdOpenApps), "Open App Launcher");
             Win32Interop.AppendMenu(menu, Win32Interop.MF_STRING, new UIntPtr(CmdOpenNotifications), "Open Notifications");
             Win32Interop.AppendMenu(menu, Win32Interop.MF_SEPARATOR, UIntPtr.Zero, null);
 
@@ -196,6 +201,9 @@ public sealed class TrayIconService : IDisposable
                     break;
                 case CmdOpenControlCenter:
                     OpenControlCenterRequested?.Invoke();
+                    break;
+                case CmdOpenApps:
+                    OpenAppsRequested?.Invoke();
                     break;
                 case CmdOpenNotifications:
                     OpenNotificationsRequested?.Invoke();

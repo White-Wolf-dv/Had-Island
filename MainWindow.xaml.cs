@@ -34,6 +34,7 @@ public partial class MainWindow : Window
     private readonly NotificationService _notificationService = new();
     private readonly PowerService _powerService = new();
     private readonly FileShelfService _shelfService = new();
+    private readonly AppLauncherService _appLauncherService = new();
     private readonly BackdropBlurService _backdropService = new();
     private readonly TrayIconService _trayService;
 
@@ -51,6 +52,13 @@ public partial class MainWindow : Window
     // State
     private NotchState _state = NotchState.Closed;
     private ExpandedTab _activeTab = ExpandedTab.Media;
+    private ControlSubPanel _activeControlSubPanel = ControlSubPanel.None;
+    private WifiNetworkItem? _pendingPasswordNetwork;
+    private bool _isInlineInputActive;
+    private bool _isAppPickerOpen;
+    private List<AppShortcutItem> _allInstalledApps = [];
+    private bool _hotspotPasswordVisible;
+    private string _hotspotRealPassword = string.Empty;
     private bool _useLocalPlayer;
     private bool _isDialogOpen;
     private bool _gamingModeEnabled;
@@ -114,7 +122,7 @@ public partial class MainWindow : Window
         _hoverCloseTimer.Tick += (_, _) =>
         {
             _hoverCloseTimer.Stop();
-            if (!_isDialogOpen && !NotchRoot.IsMouseOver && _state == NotchState.Expanded)
+            if (!_isDialogOpen && !_isInlineInputActive && !NotchRoot.IsMouseOver && _state == NotchState.Expanded)
                 TransitionToIdleState();
         };
 
@@ -164,6 +172,11 @@ public partial class MainWindow : Window
         _shelfService.Items.CollectionChanged += (_, _) => RefreshShelfUi();
         RefreshShelfUi();
 
+        // App Launcher binding
+        PinnedAppsItemsControl.ItemsSource = _appLauncherService.PinnedApps;
+        _appLauncherService.PinnedApps.CollectionChanged += (_, _) => RefreshAppsUi();
+        RefreshAppsUi();
+
         // Notifications binding
         NotificationsItemsControl.ItemsSource = _notificationService.Items;
         _notificationService.Items.CollectionChanged += (_, _) => RefreshNotificationUi();
@@ -181,6 +194,12 @@ public partial class MainWindow : Window
         {
             if (_gamingModeEnabled) SetGamingMode(false);
             SelectTab(ExpandedTab.ControlCenter);
+            TransitionTo(NotchState.Expanded);
+        };
+        _trayService.OpenAppsRequested += () =>
+        {
+            if (_gamingModeEnabled) SetGamingMode(false);
+            SelectTab(ExpandedTab.Apps);
             TransitionTo(NotchState.Expanded);
         };
         _trayService.OpenNotificationsRequested += () =>
@@ -313,7 +332,8 @@ public partial class MainWindow : Window
 
     private double GetExpandedTargetHeight() => _activeTab switch
     {
-        ExpandedTab.ControlCenter => 336,
+        ExpandedTab.ControlCenter => _activeControlSubPanel == ControlSubPanel.None ? 344 : 374,
+        ExpandedTab.Apps => _isAppPickerOpen ? 330 : 254,
         ExpandedTab.Notifications => 306,
         ExpandedTab.Settings => 296,
         _ => 214
@@ -334,6 +354,8 @@ public partial class MainWindow : Window
         switch (next)
         {
             case NotchState.Closed:
+                HideWifiPasswordPrompt();
+                CloseAppPicker(updateHeight: false);
                 _springW.Target = _settingsService.Current.ClosedWidth;
                 _springH.Target = _settingsService.Current.ClosedHeight;
                 _springTopR.Target = 9;
@@ -347,6 +369,8 @@ public partial class MainWindow : Window
                 break;
 
             case NotchState.Compact:
+                HideWifiPasswordPrompt();
+                CloseAppPicker(updateHeight: false);
                 _springW.Target = _focusRunning && IsAnyMediaPlaying ? 336 : 300;
                 _springH.Target = 34;
                 _springTopR.Target = 10;
@@ -555,54 +579,375 @@ public partial class MainWindow : Window
             : (Brush)FindResource("TileOffBorderBrush");
     }
 
-    private async void TileWifi_Click(object sender, RoutedEventArgs e) => await _quickSettingsService.ToggleWifiAsync();
-    private void TileWifiChevron_Click(object sender, RoutedEventArgs e) => _quickSettingsService.OpenWifiSettings();
+    private async void TileWifi_Click(object sender, RoutedEventArgs e)
+    {
+        bool ok = await _quickSettingsService.ToggleWifiAsync();
+        if (!ok) OpenControlSubPanel(ControlSubPanel.WifiNetworks);
+    }
 
-    private async void TileBluetooth_Click(object sender, RoutedEventArgs e) => await _quickSettingsService.ToggleBluetoothAsync();
-    private void TileBluetoothChevron_Click(object sender, RoutedEventArgs e) => _quickSettingsService.OpenBluetoothSettings();
+    private void TileWifiChevron_Click(object sender, RoutedEventArgs e) => OpenControlSubPanel(ControlSubPanel.WifiNetworks);
+
+    private async void TileBluetooth_Click(object sender, RoutedEventArgs e)
+    {
+        bool ok = await _quickSettingsService.ToggleBluetoothAsync();
+        if (!ok) OpenControlSubPanel(ControlSubPanel.BluetoothDevices);
+    }
+
+    private void TileBluetoothChevron_Click(object sender, RoutedEventArgs e) => OpenControlSubPanel(ControlSubPanel.BluetoothDevices);
 
     private async void TileAirplane_Click(object sender, RoutedEventArgs e) => await _quickSettingsService.ToggleAirplaneModeAsync();
 
     private async void TileNightLight_Click(object sender, RoutedEventArgs e) => await _quickSettingsService.ToggleNightLightAsync();
     private void TileNightLightChevron_Click(object sender, RoutedEventArgs e) => _quickSettingsService.OpenNightLightSettings();
 
-    private void TileVpn_Click(object sender, RoutedEventArgs e) => _quickSettingsService.OpenVpnSettings();
+    private void TileVpn_Click(object sender, RoutedEventArgs e) => OpenControlSubPanel(ControlSubPanel.VpnConnections);
     private void TileCast_Click(object sender, RoutedEventArgs e) => _quickSettingsService.OpenCastPanel();
-    private async void TileHotspot_Click(object sender, RoutedEventArgs e) => await _quickSettingsService.ToggleHotspotAsync();
+    private void TileHotspot_Click(object sender, RoutedEventArgs e) => OpenControlSubPanel(ControlSubPanel.HotspotPanel);
 
     private void TileProject_Click(object sender, RoutedEventArgs e) => OpenControlSubPanel(ControlSubPanel.ProjectModes);
     private void TileAccessibility_Click(object sender, RoutedEventArgs e) => OpenControlSubPanel(ControlSubPanel.AccessibilityTools);
     private void BtnAudioOutputs_Click(object sender, RoutedEventArgs e) => OpenControlSubPanel(ControlSubPanel.AudioDevices);
     private void BtnCloseSubPanel_Click(object sender, RoutedEventArgs e) => OpenControlSubPanel(ControlSubPanel.None);
 
+    private void SetKeyboardInputAllowed(bool allow)
+    {
+        _isInlineInputActive = allow;
+        _trayService.AllowWindowActivation = allow;
+
+        if (_hwnd == IntPtr.Zero) return;
+        int exStyle = Win32Interop.GetWindowLong(_hwnd, Win32Interop.GWL_EXSTYLE);
+        int updated = allow
+            ? (exStyle & ~Win32Interop.WS_EX_NOACTIVATE)
+            : (exStyle | Win32Interop.WS_EX_NOACTIVATE);
+        Win32Interop.SetWindowLong(_hwnd, Win32Interop.GWL_EXSTYLE, updated);
+
+        if (allow)
+        {
+            Win32Interop.SetForegroundWindow(_hwnd);
+            Activate();
+        }
+    }
+
+    private void HideWifiPasswordPrompt()
+    {
+        _pendingPasswordNetwork = null;
+        WifiPasswordPrompt.Visibility = Visibility.Collapsed;
+        WifiPasswordBox.Clear();
+        if (_isInlineInputActive)
+            SetKeyboardInputAllowed(false);
+    }
+
     private void OpenControlSubPanel(ControlSubPanel panel)
     {
+        HideWifiPasswordPrompt();
+        _activeControlSubPanel = panel;
+        SubPanelStatusBadge.Text = string.Empty;
+
         if (panel == ControlSubPanel.None)
         {
             ControlSubPanelBorder.Visibility = Visibility.Collapsed;
             ControlTilesGrid.Visibility = Visibility.Visible;
+            ControlCenterTabView.Height = 296;
+            if (_state == NotchState.Expanded && _activeTab == ExpandedTab.ControlCenter)
+            {
+                _springH.Target = GetExpandedTargetHeight();
+                EnsureRenderLoopActive();
+            }
             return;
         }
 
         ControlTilesGrid.Visibility = Visibility.Collapsed;
         ControlSubPanelBorder.Visibility = Visibility.Visible;
+        ControlCenterTabView.Height = 326;
 
         SubPanelAudioList.Visibility = panel == ControlSubPanel.AudioDevices ? Visibility.Visible : Visibility.Collapsed;
         SubPanelProjectModes.Visibility = panel == ControlSubPanel.ProjectModes ? Visibility.Visible : Visibility.Collapsed;
         SubPanelAccessibility.Visibility = panel == ControlSubPanel.AccessibilityTools ? Visibility.Visible : Visibility.Collapsed;
+        SubPanelWifi.Visibility = panel == ControlSubPanel.WifiNetworks ? Visibility.Visible : Visibility.Collapsed;
+        SubPanelBluetooth.Visibility = panel == ControlSubPanel.BluetoothDevices ? Visibility.Visible : Visibility.Collapsed;
+        SubPanelVpn.Visibility = panel == ControlSubPanel.VpnConnections ? Visibility.Visible : Visibility.Collapsed;
+        SubPanelHotspot.Visibility = panel == ControlSubPanel.HotspotPanel ? Visibility.Visible : Visibility.Collapsed;
 
         SubPanelTitleText.Text = panel switch
         {
             ControlSubPanel.AudioDevices => "Select Audio Output",
             ControlSubPanel.ProjectModes => "Project Display Mode",
             ControlSubPanel.AccessibilityTools => "Accessibility Tools",
+            ControlSubPanel.WifiNetworks => "Wi-Fi Networks",
+            ControlSubPanel.BluetoothDevices => "Bluetooth Devices",
+            ControlSubPanel.VpnConnections => "VPN Connections",
+            ControlSubPanel.HotspotPanel => "Mobile Hotspot",
             _ => ""
         };
+
+        bool hasRefresh = panel is ControlSubPanel.WifiNetworks or ControlSubPanel.BluetoothDevices or ControlSubPanel.VpnConnections or ControlSubPanel.HotspotPanel;
+        BtnSubPanelRefresh.Visibility = hasRefresh ? Visibility.Visible : Visibility.Collapsed;
+
+        bool hasRadioAction = panel is ControlSubPanel.WifiNetworks or ControlSubPanel.BluetoothDevices;
+        BtnSubPanelAction.Visibility = hasRadioAction ? Visibility.Visible : Visibility.Collapsed;
 
         if (panel == ControlSubPanel.AudioDevices)
         {
             AudioDevicesItemsControl.ItemsSource = _volumeService.GetOutputDevices();
         }
+        else if (panel == ControlSubPanel.WifiNetworks)
+        {
+            _ = LoadWifiPanelAsync(triggerScan: true);
+        }
+        else if (panel == ControlSubPanel.BluetoothDevices)
+        {
+            _ = LoadBluetoothPanelAsync();
+        }
+        else if (panel == ControlSubPanel.VpnConnections)
+        {
+            _ = LoadVpnPanelAsync();
+        }
+        else if (panel == ControlSubPanel.HotspotPanel)
+        {
+            _hotspotPasswordVisible = false;
+            LoadHotspotPanel();
+        }
+
+        if (_state == NotchState.Expanded && _activeTab == ExpandedTab.ControlCenter)
+        {
+            _springH.Target = GetExpandedTargetHeight();
+            EnsureRenderLoopActive();
+        }
+    }
+
+    private async void BtnSubPanelRefresh_Click(object sender, RoutedEventArgs e)
+    {
+        switch (_activeControlSubPanel)
+        {
+            case ControlSubPanel.WifiNetworks:
+                await LoadWifiPanelAsync(triggerScan: true);
+                break;
+            case ControlSubPanel.BluetoothDevices:
+                await LoadBluetoothPanelAsync();
+                break;
+            case ControlSubPanel.VpnConnections:
+                await LoadVpnPanelAsync();
+                break;
+            case ControlSubPanel.HotspotPanel:
+                await _quickSettingsService.RefreshAsync();
+                LoadHotspotPanel();
+                break;
+        }
+    }
+
+    private async void BtnSubPanelAction_Click(object sender, RoutedEventArgs e)
+    {
+        if (_activeControlSubPanel == ControlSubPanel.WifiNetworks)
+        {
+            SubPanelStatusBadge.Text = "Updating...";
+            await _quickSettingsService.ToggleWifiAsync();
+            await LoadWifiPanelAsync(triggerScan: true);
+        }
+        else if (_activeControlSubPanel == ControlSubPanel.BluetoothDevices)
+        {
+            SubPanelStatusBadge.Text = "Updating...";
+            await _quickSettingsService.ToggleBluetoothAsync();
+            await LoadBluetoothPanelAsync();
+        }
+    }
+
+    // --- Inline Wi-Fi Handlers ---
+
+    private async Task LoadWifiPanelAsync(bool triggerScan)
+    {
+        await _quickSettingsService.RefreshAsync();
+        BtnSubPanelAction.Content = _quickSettingsService.Current.WifiEnabled ? "Turn Off" : "Turn On";
+        SubPanelStatusBadge.Text = triggerScan && _quickSettingsService.Current.WifiEnabled ? "Scanning..." : string.Empty;
+
+        if (_quickSettingsService.Current.WifiEnabled && (WifiNetworksItemsControl.Items.Count == 0))
+        {
+            WifiEmptyText.Text = "Scanning for Wi-Fi networks...";
+            WifiEmptyText.Visibility = Visibility.Visible;
+        }
+
+        var (networks, note) = await _quickSettingsService.GetWifiNetworksAsync(triggerScan);
+        if (_activeControlSubPanel != ControlSubPanel.WifiNetworks) return;
+
+        WifiNetworksItemsControl.ItemsSource = networks;
+        WifiEmptyText.Text = note;
+        WifiEmptyText.Visibility = networks.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        SubPanelStatusBadge.Text = _quickSettingsService.Current.WifiEnabled
+            ? (networks.Count > 0 ? $"{networks.Count} found" : string.Empty)
+            : "Off";
+    }
+
+    private async void WifiNetworkItem_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not WifiNetworkItem net) return;
+
+        if (net.IsConnected)
+        {
+            SubPanelStatusBadge.Text = "Disconnecting...";
+            await _quickSettingsService.DisconnectWifiAsync();
+            await LoadWifiPanelAsync(triggerScan: false);
+            return;
+        }
+
+        // Unsaved secured network -> prompt inline password right inside the notch
+        if (net.IsSecured && !net.IsSavedProfile)
+        {
+            _pendingPasswordNetwork = net;
+            WifiPasswordSsidText.Text = net.Ssid;
+            WifiPasswordBox.Clear();
+            WifiPasswordPrompt.Visibility = Visibility.Visible;
+            SetKeyboardInputAllowed(true);
+            WifiPasswordBox.Focus();
+            return;
+        }
+
+        SubPanelStatusBadge.Text = "Connecting...";
+        var (_, msg) = await _quickSettingsService.ConnectWifiAsync(net);
+        SubPanelStatusBadge.Text = msg;
+        await LoadWifiPanelAsync(triggerScan: false);
+    }
+
+    private async void BtnWifiPasswordSubmit_Click(object sender, RoutedEventArgs e)
+    {
+        await SubmitPendingWifiPasswordAsync();
+    }
+
+    private async void WifiPasswordBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            await SubmitPendingWifiPasswordAsync();
+        }
+        else if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            HideWifiPasswordPrompt();
+        }
+    }
+
+    private void BtnWifiPasswordCancel_Click(object sender, RoutedEventArgs e) => HideWifiPasswordPrompt();
+
+    private async Task SubmitPendingWifiPasswordAsync()
+    {
+        if (_pendingPasswordNetwork is null) return;
+        var target = _pendingPasswordNetwork;
+        string pwd = WifiPasswordBox.Password;
+        if (string.IsNullOrEmpty(pwd)) return;
+
+        HideWifiPasswordPrompt();
+        SubPanelStatusBadge.Text = "Connecting...";
+        var (_, msg) = await _quickSettingsService.ConnectWifiAsync(target, pwd);
+        SubPanelStatusBadge.Text = msg;
+        await LoadWifiPanelAsync(triggerScan: false);
+    }
+
+    // --- Inline Bluetooth Handlers ---
+
+    private async Task LoadBluetoothPanelAsync()
+    {
+        await _quickSettingsService.RefreshAsync();
+        BtnSubPanelAction.Content = _quickSettingsService.Current.BluetoothEnabled ? "Turn Off" : "Turn On";
+        SubPanelStatusBadge.Text = "Loading...";
+
+        var (devices, note) = await _quickSettingsService.GetBluetoothDevicesAsync();
+        if (_activeControlSubPanel != ControlSubPanel.BluetoothDevices) return;
+
+        BluetoothDevicesItemsControl.ItemsSource = devices;
+        BluetoothEmptyText.Text = note;
+        BluetoothEmptyText.Visibility = devices.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        SubPanelStatusBadge.Text = _quickSettingsService.Current.BluetoothEnabled
+            ? $"{devices.Count(d => d.IsConnected)} connected"
+            : "Off";
+    }
+
+    private async void BluetoothDeviceItem_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not BluetoothDeviceItem dev) return;
+        SubPanelStatusBadge.Text = dev.IsConnected ? "Disconnecting..." : "Connecting...";
+        var (_, msg) = await _quickSettingsService.ToggleBluetoothDeviceAsync(dev);
+        await LoadBluetoothPanelAsync();
+        SubPanelStatusBadge.Text = msg;
+    }
+
+    // --- Inline VPN Handlers ---
+
+    private async Task LoadVpnPanelAsync()
+    {
+        SubPanelStatusBadge.Text = "Checking...";
+        await _quickSettingsService.RefreshAsync();
+
+        var (vpns, note) = await _quickSettingsService.GetVpnConnectionsAsync();
+        if (_activeControlSubPanel != ControlSubPanel.VpnConnections) return;
+
+        VpnItemsControl.ItemsSource = vpns;
+        VpnEmptyText.Text = note;
+        VpnEmptyText.Visibility = vpns.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        SubPanelStatusBadge.Text = vpns.Any(v => v.IsConnected) ? "Connected" : $"{vpns.Count} profiles";
+    }
+
+    private async void VpnItem_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not VpnConnectionItem vpn) return;
+        SubPanelStatusBadge.Text = vpn.IsConnected ? "Disconnecting..." : "Connecting...";
+        var (_, msg) = await _quickSettingsService.ToggleVpnConnectionAsync(vpn);
+        await LoadVpnPanelAsync();
+        SubPanelStatusBadge.Text = msg;
+    }
+
+    // --- Inline Mobile Hotspot Handlers ---
+
+    private void LoadHotspotPanel()
+    {
+        var details = _quickSettingsService.GetHotspotDetails();
+        _hotspotRealPassword = details.Password;
+
+        HotspotStateText.Text = $"Mobile Hotspot • {details.StateLabel}";
+        HotspotClientsText.Text = string.IsNullOrWhiteSpace(details.StatusNote)
+            ? $"{details.ClientCount} / {details.MaxClientCount} devices connected • {details.BandLabel}"
+            : details.StatusNote;
+
+        HotspotSsidText.Text = details.Ssid;
+        HotspotPasswordText.Text = _hotspotPasswordVisible || _hotspotRealPassword == "—"
+            ? _hotspotRealPassword
+            : new string('•', Math.Clamp(_hotspotRealPassword.Length, 8, 14));
+        BtnHotspotRevealPass.Content = _hotspotPasswordVisible ? "Hide" : "Show";
+
+        BtnHotspotInlineToggle.IsEnabled = details.IsAvailable;
+        BtnHotspotInlineToggle.Content = details.IsEnabled ? "Turn Off" : "Turn On";
+        BtnHotspotInlineToggle.Background = details.IsEnabled
+            ? new SolidColorBrush(Color.FromArgb(46, 251, 113, 133))
+            : (Brush)FindResource("AccentBrush");
+        BtnHotspotInlineToggle.Foreground = details.IsEnabled
+            ? new SolidColorBrush(Color.FromRgb(255, 142, 161))
+            : Brushes.White;
+
+        SubPanelStatusBadge.Text = details.IsEnabled ? "Active" : "Off";
+    }
+
+    private async void BtnHotspotInlineToggle_Click(object sender, RoutedEventArgs e)
+    {
+        BtnHotspotInlineToggle.IsEnabled = false;
+        SubPanelStatusBadge.Text = "Updating...";
+        var (_, msg) = await _quickSettingsService.ToggleHotspotInlineAsync();
+        LoadHotspotPanel();
+        SubPanelStatusBadge.Text = msg;
+    }
+
+    private void BtnHotspotRevealPass_Click(object sender, RoutedEventArgs e)
+    {
+        _hotspotPasswordVisible = !_hotspotPasswordVisible;
+        LoadHotspotPanel();
+    }
+
+    private void BtnHotspotCopyPass_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(_hotspotRealPassword) || _hotspotRealPassword == "—") return;
+        try
+        {
+            Clipboard.SetText(_hotspotRealPassword);
+            SubPanelStatusBadge.Text = "Password copied!";
+        }
+        catch { }
     }
 
     private void AudioDeviceItem_Click(object sender, RoutedEventArgs e)
@@ -1094,7 +1439,7 @@ public partial class MainWindow : Window
 
     private void NotchRoot_MouseWheel(object sender, MouseWheelEventArgs e)
     {
-        if (_state == NotchState.Expanded && (_activeTab == ExpandedTab.Notifications || _activeTab == ExpandedTab.ControlCenter))
+        if (_state == NotchState.Expanded && (_activeTab == ExpandedTab.Notifications || _activeTab == ExpandedTab.ControlCenter || _activeTab == ExpandedTab.Apps))
             return;
 
         float delta = e.Delta > 0 ? 0.04f : -0.04f;
@@ -1112,7 +1457,13 @@ public partial class MainWindow : Window
                 && files.Length > 0
                 && files.All(LocalPlayerService.IsSupportedAudioFile);
 
-            if (allAudio && _activeTab != ExpandedTab.Shelf)
+            bool allApps = e.Data.GetData(DataFormats.FileDrop) is string[] dropFiles
+                && dropFiles.Length > 0
+                && dropFiles.All(AppLauncherService.IsLaunchableFile);
+
+            if (allApps && _activeTab == ExpandedTab.Apps)
+                SelectTab(ExpandedTab.Apps);
+            else if (allAudio && _activeTab != ExpandedTab.Shelf)
                 SelectTab(ExpandedTab.Media);
             else
                 SelectTab(ExpandedTab.Shelf);
@@ -1139,7 +1490,14 @@ public partial class MainWindow : Window
             files.Length > 0)
         {
             bool allAudio = files.All(LocalPlayerService.IsSupportedAudioFile);
-            if (allAudio && _activeTab == ExpandedTab.Media)
+            bool allApps = files.All(AppLauncherService.IsLaunchableFile);
+
+            if (allApps && _activeTab == ExpandedTab.Apps)
+            {
+                _appLauncherService.AddPaths(files);
+                CloseAppPicker(updateHeight: true);
+            }
+            else if (allAudio && _activeTab == ExpandedTab.Media)
             {
                 _useLocalPlayer = true;
                 UpdateMediaModeButtons();
@@ -1162,8 +1520,12 @@ public partial class MainWindow : Window
     {
         _activeTab = tab;
 
+        if (tab != ExpandedTab.Apps)
+            CloseAppPicker(updateHeight: false);
+
         MediaTabView.Visibility = tab == ExpandedTab.Media ? Visibility.Visible : Visibility.Collapsed;
         ControlCenterTabView.Visibility = tab == ExpandedTab.ControlCenter ? Visibility.Visible : Visibility.Collapsed;
+        AppsTabView.Visibility = tab == ExpandedTab.Apps ? Visibility.Visible : Visibility.Collapsed;
         NotificationsTabView.Visibility = tab == ExpandedTab.Notifications ? Visibility.Visible : Visibility.Collapsed;
         ShelfTabView.Visibility = tab == ExpandedTab.Shelf ? Visibility.Visible : Visibility.Collapsed;
         TimerTabView.Visibility = tab == ExpandedTab.Timer ? Visibility.Visible : Visibility.Collapsed;
@@ -1171,6 +1533,7 @@ public partial class MainWindow : Window
 
         HighlightTab(TabBtnMedia, tab == ExpandedTab.Media);
         HighlightTab(TabBtnControl, tab == ExpandedTab.ControlCenter);
+        HighlightTab(TabBtnApps, tab == ExpandedTab.Apps);
         HighlightTab(TabBtnNotif, tab == ExpandedTab.Notifications);
         HighlightTab(TabBtnShelf, tab == ExpandedTab.Shelf);
         HighlightTab(TabBtnTimer, tab == ExpandedTab.Timer);
@@ -1202,6 +1565,7 @@ public partial class MainWindow : Window
 
     private void TabBtnMedia_Click(object sender, RoutedEventArgs e) => SelectTab(ExpandedTab.Media);
     private void TabBtnControl_Click(object sender, RoutedEventArgs e) => SelectTab(ExpandedTab.ControlCenter);
+    private void TabBtnApps_Click(object sender, RoutedEventArgs e) => SelectTab(ExpandedTab.Apps);
     private void TabBtnNotif_Click(object sender, RoutedEventArgs e) => SelectTab(ExpandedTab.Notifications);
     private void TabBtnShelf_Click(object sender, RoutedEventArgs e) => SelectTab(ExpandedTab.Shelf);
     private void TabBtnTimer_Click(object sender, RoutedEventArgs e) => SelectTab(ExpandedTab.Timer);
@@ -1236,6 +1600,177 @@ public partial class MainWindow : Window
         if (_useLocalPlayer) _localPlayer.NextTrack();
         else await _mediaService.NextTrackAsync();
     }
+
+    // =========================================================================
+    // App Launcher (Quick Shortcuts + Inline Installed Apps Picker)
+    // =========================================================================
+
+    private void RefreshAppsUi()
+    {
+        int count = _appLauncherService.PinnedApps.Count;
+        AppsEmptyState.Visibility = count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        BtnClearApps.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        AppsFooterHintText.Text = count == 0
+            ? "Add apps for 1-click launch"
+            : $"{count} {(count == 1 ? "app" : "apps")} pinned • Right-click to remove";
+    }
+
+    private void PinnedAppTile_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not AppShortcutItem item)
+            return;
+
+        if (_appLauncherService.Launch(item))
+        {
+            // Collapse notch smoothly so user jumps directly into the launched app
+            TransitionToIdleState();
+        }
+    }
+
+    private void PinnedAppTile_RightClick(object sender, MouseButtonEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is AppShortcutItem item)
+        {
+            _appLauncherService.Remove(item);
+            e.Handled = true;
+        }
+    }
+
+    private async void BtnOpenAppPicker_Click(object sender, RoutedEventArgs e)
+    {
+        _isAppPickerOpen = true;
+        AppsTabView.Height = 290;
+        AppsGridView.Visibility = Visibility.Collapsed;
+        AppsPickerView.Visibility = Visibility.Visible;
+        AppSearchBox.Text = string.Empty;
+        AppSearchPlaceholder.Visibility = Visibility.Visible;
+        AppPickerEmptyText.Text = "Scanning installed apps...";
+        AppPickerEmptyText.Visibility = Visibility.Visible;
+        AppPickerStatusText.Text = "Scanning...";
+
+        if (_state == NotchState.Expanded && _activeTab == ExpandedTab.Apps)
+        {
+            _springH.Target = GetExpandedTargetHeight();
+            EnsureRenderLoopActive();
+        }
+
+        SetKeyboardInputAllowed(true);
+        AppSearchBox.Focus();
+
+        _allInstalledApps = await _appLauncherService.DiscoverInstalledAppsAsync();
+        if (!_isAppPickerOpen) return;
+
+        ApplyAppPickerFilter();
+    }
+
+    private void BtnCloseAppPicker_Click(object sender, RoutedEventArgs e)
+    {
+        CloseAppPicker(updateHeight: true);
+    }
+
+    private void CloseAppPicker(bool updateHeight)
+    {
+        if (!_isAppPickerOpen) return;
+        _isAppPickerOpen = false;
+        AppsPickerView.Visibility = Visibility.Collapsed;
+        AppsGridView.Visibility = Visibility.Visible;
+        AppsTabView.Height = 214;
+
+        if (_isInlineInputActive && _pendingPasswordNetwork is null)
+            SetKeyboardInputAllowed(false);
+
+        if (updateHeight && _state == NotchState.Expanded && _activeTab == ExpandedTab.Apps)
+        {
+            _springH.Target = GetExpandedTargetHeight();
+            EnsureRenderLoopActive();
+        }
+    }
+
+    private void AppSearchBox_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (!_isInlineInputActive)
+            SetKeyboardInputAllowed(true);
+    }
+
+    private void AppSearchBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        AppSearchPlaceholder.Visibility = string.IsNullOrEmpty(AppSearchBox.Text)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        ApplyAppPickerFilter();
+    }
+
+    private void ApplyAppPickerFilter()
+    {
+        string query = AppSearchBox.Text?.Trim() ?? string.Empty;
+
+        var filtered = string.IsNullOrEmpty(query)
+            ? _allInstalledApps
+            : _allInstalledApps
+                .Where(a => a.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+        // Sync pinned state badges accurately
+        foreach (var item in filtered)
+            item.IsPinned = _appLauncherService.IsPinned(item.ExecutablePath);
+
+        InstalledAppsItemsControl.ItemsSource = null;
+        InstalledAppsItemsControl.ItemsSource = filtered;
+
+        AppPickerEmptyText.Text = string.IsNullOrEmpty(query)
+            ? "No Start Menu shortcuts found. Click Browse .exe to add any app."
+            : $"No apps matching \"{query}\".";
+        AppPickerEmptyText.Visibility = filtered.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        AppPickerStatusText.Text = $"{filtered.Count} apps";
+    }
+
+    private void InstalledAppItem_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not AppShortcutItem item)
+            return;
+
+        if (_appLauncherService.IsPinned(item.ExecutablePath))
+        {
+            _appLauncherService.RemoveByPath(item.ExecutablePath);
+            item.IsPinned = false;
+        }
+        else
+        {
+            _appLauncherService.AddApp(item.ExecutablePath, item.Name);
+            item.IsPinned = true;
+        }
+
+        ApplyAppPickerFilter();
+    }
+
+    private void BtnBrowseAppExe_Click(object sender, RoutedEventArgs e)
+    {
+        _isDialogOpen = true;
+        _hoverCloseTimer.Stop();
+        try
+        {
+            var dlg = new OpenFileDialog
+            {
+                Title = "Select Application or Shortcut",
+                Multiselect = true,
+                DereferenceLinks = false,
+                Filter = "Applications & Shortcuts|*.exe;*.lnk;*.url;*.bat;*.cmd|All Files|*.*"
+            };
+
+            if (dlg.ShowDialog() == true && dlg.FileNames.Length > 0)
+            {
+                _appLauncherService.AddPaths(dlg.FileNames);
+                if (_isAppPickerOpen)
+                    CloseAppPicker(updateHeight: true);
+            }
+        }
+        finally
+        {
+            _isDialogOpen = false;
+        }
+    }
+
+    private void BtnClearApps_Click(object sender, RoutedEventArgs e) => _appLauncherService.Clear();
 
     // =========================================================================
     // File Shelf
@@ -1794,6 +2329,7 @@ public partial class MainWindow : Window
         // Re-tint active tabs, mode buttons, quick tiles, and fallback media UI
         HighlightTab(TabBtnMedia, _activeTab == ExpandedTab.Media);
         HighlightTab(TabBtnControl, _activeTab == ExpandedTab.ControlCenter);
+        HighlightTab(TabBtnApps, _activeTab == ExpandedTab.Apps);
         HighlightTab(TabBtnNotif, _activeTab == ExpandedTab.Notifications);
         HighlightTab(TabBtnShelf, _activeTab == ExpandedTab.Shelf);
         HighlightTab(TabBtnTimer, _activeTab == ExpandedTab.Timer);

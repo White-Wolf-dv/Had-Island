@@ -20,9 +20,9 @@
     <Authors>White-Wolf-dv</Authors>
     <Company>White-Wolf-dv</Company>
     <Copyright>Copyright (c) 2026 White-Wolf-dv</Copyright>
-    <Version>1.0.3</Version>
-    <AssemblyVersion>1.0.3.0</AssemblyVersion>
-    <FileVersion>1.0.3.0</FileVersion>
+    <Version>1.0.5</Version>
+    <AssemblyVersion>1.0.5.0</AssemblyVersion>
+    <FileVersion>1.0.5.0</FileVersion>
     <RepositoryUrl>https://github.com/White-Wolf-dv/HadIsland</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

@@ -13,6 +13,7 @@ public enum ExpandedTab
 {
     Media,
     ControlCenter,
+    Apps,
     Notifications,
     Shelf,
     Timer,
@@ -24,5 +25,9 @@ public enum ControlSubPanel
     None,
     AudioDevices,
     ProjectModes,
-    AccessibilityTools
+    AccessibilityTools,
+    WifiNetworks,
+    BluetoothDevices,
+    VpnConnections,
+    HotspotPanel
 }

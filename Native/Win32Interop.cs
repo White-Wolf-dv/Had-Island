@@ -72,6 +72,32 @@ internal static class Win32Interop
     public const byte VK_K = 0x4B;
     public const uint KEYEVENTF_KEYUP = 0x0002;
 
+    // Bluetooth Radio ACL Disconnect IOCTL
+    public const uint IOCTL_BTH_DISCONNECT_DEVICE = 0x0041000C;
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct BLUETOOTH_FIND_RADIO_PARAMS
+    {
+        public uint dwSize;
+    }
+
+    [DllImport("BluetoothAPIs.dll", SetLastError = true)]
+    public static extern IntPtr BluetoothFindFirstRadio(ref BLUETOOTH_FIND_RADIO_PARAMS pbtfrp, out IntPtr phRadio);
+
+    [DllImport("BluetoothAPIs.dll", SetLastError = true)]
+    public static extern bool BluetoothFindRadioClose(IntPtr hFind);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern bool DeviceIoControl(
+        IntPtr hDevice,
+        uint dwIoControlCode,
+        ref ulong lpInBuffer,
+        uint nInBufferSize,
+        IntPtr lpOutBuffer,
+        uint nOutBufferSize,
+        out uint lpBytesReturned,
+        IntPtr lpOverlapped);
+
     // LCD Backlight IOCTLs
     public const uint GENERIC_READ = 0x80000000;
     public const uint GENERIC_WRITE = 0x40000000;

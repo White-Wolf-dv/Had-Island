@@ -9,13 +9,13 @@
         ShowActivated="False"
         ResizeMode="NoResize"
         Width="700"
-        Height="400"
+        Height="420"
         Loaded="Window_Loaded"
         Closing="Window_Closing">
 
     <Grid x:Name="WindowRootGrid"
           Width="700"
-          Height="400"
+          Height="420"
           VerticalAlignment="Top"
           HorizontalAlignment="Center"
           Background="{x:Null}">
@@ -34,14 +34,14 @@
         <!-- Layer 1: Real-Time Apple Liquid Glass Optical Engine (Refraction + RGB Dispersion + Fresnel Rim) -->
         <Grid x:Name="GlassBackdropHost"
               Width="700"
-              Height="400"
+              Height="420"
               HorizontalAlignment="Left"
               VerticalAlignment="Top"
               Opacity="0"
               IsHitTestVisible="False">
             <Image x:Name="GlassBackdropImage"
                    Width="700"
-                   Height="400"
+                   Height="420"
                    Stretch="Fill"
                    RenderOptions.BitmapScalingMode="HighQuality"/>
         </Grid>
@@ -296,7 +296,7 @@
             <!-- ========================================================= -->
             <Grid x:Name="ExpandedLayer"
                   Width="568"
-                  Height="334"
+                  Height="372"
                   VerticalAlignment="Top"
                   HorizontalAlignment="Center"
                   Margin="0,8,0,0"
@@ -321,8 +321,9 @@
 
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Button x:Name="TabBtnMedia" Content="Media" Style="{StaticResource NotchTabButton}" Click="TabBtnMedia_Click"/>
-                        <Button x:Name="TabBtnControl" Content="Controls" Style="{StaticResource NotchTabButton}" Margin="3,0,0,0" Click="TabBtnControl_Click"/>
-                        <Button x:Name="TabBtnNotif" Style="{StaticResource NotchTabButton}" Margin="3,0,0,0" Click="TabBtnNotif_Click">
+                        <Button x:Name="TabBtnControl" Content="Controls" Style="{StaticResource NotchTabButton}" Margin="2,0,0,0" Click="TabBtnControl_Click"/>
+                        <Button x:Name="TabBtnApps" Content="App" Style="{StaticResource NotchTabButton}" Margin="2,0,0,0" Click="TabBtnApps_Click"/>
+                        <Button x:Name="TabBtnNotif" Style="{StaticResource NotchTabButton}" Margin="2,0,0,0" Click="TabBtnNotif_Click">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="Alerts"/>
                                 <Border x:Name="TabNotifBadge"
@@ -335,9 +336,9 @@
                                 </Border>
                             </StackPanel>
                         </Button>
-                        <Button x:Name="TabBtnShelf" Content="Shelf" Style="{StaticResource NotchTabButton}" Margin="3,0,0,0" Click="TabBtnShelf_Click"/>
-                        <Button x:Name="TabBtnTimer" Content="Timer" Style="{StaticResource NotchTabButton}" Margin="3,0,0,0" Click="TabBtnTimer_Click"/>
-                        <Button x:Name="TabBtnSettings" Style="{StaticResource NotchTabButton}" Padding="7,4" Margin="3,0,0,0" Click="TabBtnSettings_Click" ToolTip="Settings">
+                        <Button x:Name="TabBtnShelf" Content="Shelf" Style="{StaticResource NotchTabButton}" Margin="2,0,0,0" Click="TabBtnShelf_Click"/>
+                        <Button x:Name="TabBtnTimer" Content="Timer" Style="{StaticResource NotchTabButton}" Margin="2,0,0,0" Click="TabBtnTimer_Click"/>
+                        <Button x:Name="TabBtnSettings" Style="{StaticResource NotchTabButton}" Padding="6,4" Margin="2,0,0,0" Click="TabBtnSettings_Click" ToolTip="Settings">
                             <Path Data="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"
                                   Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                   Width="13" Height="13" Stretch="Uniform"/>
@@ -488,7 +489,7 @@
                 </Grid>
 
                 <!-- ================= TAB 2: WINDOWS CONTROL CENTER ================= -->
-                <Grid x:Name="ControlCenterTabView" Grid.Row="1" Margin="20,6,20,16" Height="286" VerticalAlignment="Top" Visibility="Collapsed">
+                <Grid x:Name="ControlCenterTabView" Grid.Row="1" Margin="20,6,20,16" Height="296" VerticalAlignment="Top" Visibility="Collapsed">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
@@ -657,7 +658,7 @@
                                             <Path Data="M12,2A2,2 0 0,1 14,4A2,2 0 0,1 12,6A2,2 0 0,1 10,4A2,2 0 0,1 12,2M21,9H15V22H13V16H11V22H9V9H3V7H21V9Z"
                                                   Fill="White" Width="15" Height="15" Stretch="Uniform"/>
                                         </Button>
-                                        <Button x:Name="TileBtnHotspot" Grid.Column="1" Style="{StaticResource QuickTileButton}" Margin="2,0,0,0" Click="TileHotspot_Click" ToolTip="Toggle Mobile Hotspot">
+                                        <Button x:Name="TileBtnHotspot" Grid.Column="1" Style="{StaticResource QuickTileButton}" Margin="2,0,0,0" Click="TileHotspot_Click" ToolTip="Mobile Hotspot">
                                             <Path Data="M12,11A1,1 0 0,0 11,12A1,1 0 0,0 12,13A1,1 0 0,0 13,12A1,1 0 0,0 12,11M12.5,2C17,2 20.11,5.08 20.5,9.5C20.5,11.83 19.65,13.97 18.24,15.63L16.82,14.21C17.87,12.96 18.5,11.31 18.5,9.5C18.5,6.22 15.86,4 12.5,4C9.14,4 6.5,6.22 6.5,9.5C6.5,11.31 7.13,12.96 8.18,14.21L6.76,15.63C5.35,13.97 4.5,11.83 4.5,9.5C4.89,5.08 8,2 12.5,2M12.5,6A3.5,3.5 0 0,1 16,9.5C16,10.7 15.39,11.77 14.47,12.4L13.26,10.89C13.71,10.56 14,10.06 14,9.5A1.5,1.5 0 0,0 12.5,8A1.5,1.5 0 0,0 11,9.5C11,10.06 11.29,10.56 11.74,10.89L10.53,12.4C9.61,11.77 9,10.7 9,9.5A3.5,3.5 0 0,1 12.5,6M12,15L14.5,22H9.5L12,15Z"
                                                   Fill="White" Width="15" Height="15" Stretch="Uniform"/>
                                         </Button>
@@ -683,13 +684,41 @@
                                 </Grid.RowDefinitions>
 
                                 <Grid Margin="0,0,0,8">
-                                    <TextBlock x:Name="SubPanelTitleText" Text="Audio Output" Foreground="White" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                    <Button Content="← Back"
-                                            Style="{StaticResource NotchTabButton}"
-                                            Background="#20FFFFFF"
-                                            Foreground="White"
-                                            HorizontalAlignment="Right"
-                                            Click="BtnCloseSubPanel_Click"/>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock x:Name="SubPanelTitleText" Text="Audio Output" Foreground="White" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="SubPanelStatusBadge" Text="" Foreground="{DynamicResource AccentSecondaryBrush}" FontSize="10" Margin="8,1,0,0" VerticalAlignment="Center"/>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button x:Name="BtnSubPanelAction"
+                                                Content="Turn On"
+                                                Style="{StaticResource NotchTabButton}"
+                                                Background="{DynamicResource AccentSoftBrush}"
+                                                Foreground="White"
+                                                Margin="0,0,5,0"
+                                                Visibility="Collapsed"
+                                                Click="BtnSubPanelAction_Click"/>
+                                        <Button x:Name="BtnSubPanelRefresh"
+                                                Style="{StaticResource IconPillButton}"
+                                                Padding="5,4"
+                                                Margin="0,0,5,0"
+                                                Visibility="Collapsed"
+                                                ToolTip="Refresh list"
+                                                Click="BtnSubPanelRefresh_Click">
+                                            <Path Data="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z"
+                                                  Fill="#DDFFFFFF" Width="12" Height="12" Stretch="Uniform"/>
+                                        </Button>
+                                        <Button Content="← Back"
+                                                Style="{StaticResource NotchTabButton}"
+                                                Background="#20FFFFFF"
+                                                Foreground="White"
+                                                Click="BtnCloseSubPanel_Click"/>
+                                    </StackPanel>
                                 </Grid>
 
                                 <!-- Sub-Panel A: Audio Output Devices -->
@@ -770,6 +799,301 @@
                                         <TextBlock Text="All Accessibility Settings" Foreground="{DynamicResource AccentSecondaryBrush}" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Button>
                                 </UniformGrid>
+
+                                <!-- Sub-Panel D: Inline Wi-Fi Networks -->
+                                <Grid x:Name="SubPanelWifi" Grid.Row="1" Visibility="Collapsed">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+
+                                    <!-- Inline Password Entry Bar (shown only for unsaved secured networks) -->
+                                    <Border x:Name="WifiPasswordPrompt"
+                                            Grid.Row="0"
+                                            CornerRadius="10"
+                                            Background="#24000000"
+                                            BorderBrush="{DynamicResource AccentBorderBrush}"
+                                            BorderThickness="1"
+                                            Padding="8,5"
+                                            Margin="0,0,0,6"
+                                            Visibility="Collapsed">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock x:Name="WifiPasswordSsidText" Text="Password:" Foreground="#CCFFFFFF" FontSize="10.5" VerticalAlignment="Center" Margin="0,0,8,0" MaxWidth="110" TextTrimming="CharacterEllipsis"/>
+                                            <PasswordBox x:Name="WifiPasswordBox"
+                                                         Grid.Column="1"
+                                                         Background="#1CFFFFFF"
+                                                         Foreground="White"
+                                                         CaretBrush="White"
+                                                         BorderBrush="#36FFFFFF"
+                                                         BorderThickness="1"
+                                                         Padding="6,3"
+                                                         FontSize="11"
+                                                         VerticalContentAlignment="Center"
+                                                         KeyDown="WifiPasswordBox_KeyDown"/>
+                                            <Button Grid.Column="2" Content="Connect" Style="{StaticResource NotchTabButton}" Background="{DynamicResource AccentBrush}" Foreground="White" Margin="6,0,0,0" Click="BtnWifiPasswordSubmit_Click"/>
+                                            <Button Grid.Column="3" Content="✕" Style="{StaticResource NotchTabButton}" Background="#20FFFFFF" Foreground="#CCFFFFFF" Margin="4,0,0,0" Padding="7,4" Click="BtnWifiPasswordCancel_Click"/>
+                                        </Grid>
+                                    </Border>
+
+                                    <Grid Grid.Row="1">
+                                        <TextBlock x:Name="WifiEmptyText"
+                                                   Text="Scanning for Wi-Fi networks..."
+                                                   Foreground="#99FFFFFF"
+                                                   FontSize="11"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"
+                                                   TextWrapping="Wrap"
+                                                   TextAlignment="Center"
+                                                   Visibility="Collapsed"/>
+
+                                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                            <ItemsControl x:Name="WifiNetworksItemsControl">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Button Style="{StaticResource QuickTileButton}"
+                                                                Height="36"
+                                                                Margin="0,2"
+                                                                Click="WifiNetworkItem_Click">
+                                                            <Grid Margin="10,0">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="Auto"/>
+                                                                    <ColumnDefinition Width="*"/>
+                                                                    <ColumnDefinition Width="Auto"/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <Path Data="M12,21L15.6,16.2C14.6,15.45 13.35,15 12,15C10.65,15 9.4,15.45 8.4,16.2L12,21M12,3C7.95,3 4.21,4.34 1.2,6.6L3,9C5.5,7.12 8.62,6 12,6C15.38,6 18.5,7.12 21,9L22.8,6.6C19.79,4.34 16.05,3 12,3M12,9C9.3,9 6.81,9.89 4.8,11.4L6.6,13.8C8.1,12.67 9.97,12 12,12C14.03,12 15.9,12.67 17.4,13.8L19.2,11.4C17.19,9.89 14.7,9 12,9Z"
+                                                                      Fill="{DynamicResource AccentSecondaryBrush}" Width="14" Height="14" Stretch="Uniform" Margin="0,0,9,0"/>
+                                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                                    <TextBlock Text="{Binding Ssid}" Foreground="White" FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                                    <TextBlock Text="{Binding Subtitle}" Foreground="#88FFFFFF" FontSize="9.5" TextTrimming="CharacterEllipsis"/>
+                                                                </StackPanel>
+                                                                <Border Grid.Column="2" CornerRadius="7" Padding="8,2.5" VerticalAlignment="Center">
+                                                                    <Border.Style>
+                                                                        <Style TargetType="Border">
+                                                                            <Setter Property="Background" Value="#20FFFFFF"/>
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding IsConnected}" Value="True">
+                                                                                    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </Border.Style>
+                                                                    <TextBlock Text="{Binding ActionLabel}" FontSize="10" FontWeight="SemiBold">
+                                                                        <TextBlock.Style>
+                                                                            <Style TargetType="TextBlock">
+                                                                                <Setter Property="Foreground" Value="#DDFFFFFF"/>
+                                                                                <Style.Triggers>
+                                                                                    <DataTrigger Binding="{Binding IsConnected}" Value="True">
+                                                                                        <Setter Property="Foreground" Value="{DynamicResource AccentSecondaryBrush}"/>
+                                                                                    </DataTrigger>
+                                                                                </Style.Triggers>
+                                                                            </Style>
+                                                                        </TextBlock.Style>
+                                                                    </TextBlock>
+                                                                </Border>
+                                                            </Grid>
+                                                        </Button>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                    </Grid>
+                                </Grid>
+
+                                <!-- Sub-Panel E: Inline Bluetooth Devices -->
+                                <Grid x:Name="SubPanelBluetooth" Grid.Row="1" Visibility="Collapsed">
+                                    <TextBlock x:Name="BluetoothEmptyText"
+                                               Text="Loading Bluetooth devices..."
+                                               Foreground="#99FFFFFF"
+                                               FontSize="11"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"
+                                               TextWrapping="Wrap"
+                                               TextAlignment="Center"
+                                               Visibility="Collapsed"/>
+
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <ItemsControl x:Name="BluetoothDevicesItemsControl">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Button Style="{StaticResource QuickTileButton}"
+                                                            Height="36"
+                                                            Margin="0,2"
+                                                            Click="BluetoothDeviceItem_Click">
+                                                        <Grid Margin="10,0">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <Path Data="M14.88,16.29L13,18.17V14.41M13,5.83L14.88,7.71L13,9.58M17.71,7.71L12,2H11V9.58L6.41,5L5,6.41L10.59,12L5,17.58L6.41,19L11,14.41V22H12L17.71,16.29L13.41,12L17.71,7.71Z"
+                                                                  Fill="{DynamicResource AccentSecondaryBrush}" Width="14" Height="14" Stretch="Uniform" Margin="0,0,9,0"/>
+                                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Name}" Foreground="White" FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                                <TextBlock Text="{Binding Subtitle}" Foreground="#88FFFFFF" FontSize="9.5" TextTrimming="CharacterEllipsis"/>
+                                                            </StackPanel>
+                                                            <Border Grid.Column="2" CornerRadius="7" Padding="8,2.5" VerticalAlignment="Center">
+                                                                <Border.Style>
+                                                                    <Style TargetType="Border">
+                                                                        <Setter Property="Background" Value="#20FFFFFF"/>
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsConnected}" Value="True">
+                                                                                <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </Border.Style>
+                                                                <TextBlock Text="{Binding ActionLabel}" FontSize="10" FontWeight="SemiBold">
+                                                                    <TextBlock.Style>
+                                                                        <Style TargetType="TextBlock">
+                                                                            <Setter Property="Foreground" Value="#DDFFFFFF"/>
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding IsConnected}" Value="True">
+                                                                                    <Setter Property="Foreground" Value="{DynamicResource AccentSecondaryBrush}"/>
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </TextBlock.Style>
+                                                                </TextBlock>
+                                                            </Border>
+                                                        </Grid>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </Grid>
+
+                                <!-- Sub-Panel F: Inline VPN Connections -->
+                                <Grid x:Name="SubPanelVpn" Grid.Row="1" Visibility="Collapsed">
+                                    <TextBlock x:Name="VpnEmptyText"
+                                               Text="No VPN connections configured on Windows."
+                                               Foreground="#99FFFFFF"
+                                               FontSize="11"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"
+                                               TextWrapping="Wrap"
+                                               TextAlignment="Center"
+                                               Visibility="Collapsed"/>
+
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <ItemsControl x:Name="VpnItemsControl">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Button Style="{StaticResource QuickTileButton}"
+                                                            Height="36"
+                                                            Margin="0,2"
+                                                            Click="VpnItem_Click">
+                                                        <Grid Margin="10,0">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <Path Data="M12,1L3,5V11C3,16.55 6.84,21.74 12,23C17.16,21.74 21,16.55 21,11V5L12,1M12,7C13.4,7 14.8,8.1 14.8,9.5V11C15.4,11 16,11.6 16,12.3V15.8C16,16.4 15.4,17 14.7,17H9.2C8.6,17 8,16.4 8,15.7V12.2C8,11.6 8.6,11 9.2,11V9.5C9.2,8.1 10.6,7 12,7Z"
+                                                                  Fill="{DynamicResource AccentSecondaryBrush}" Width="14" Height="14" Stretch="Uniform" Margin="0,0,9,0"/>
+                                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Name}" Foreground="White" FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                                <TextBlock Text="{Binding Subtitle}" Foreground="#88FFFFFF" FontSize="9.5" TextTrimming="CharacterEllipsis"/>
+                                                            </StackPanel>
+                                                            <Border Grid.Column="2" CornerRadius="7" Padding="8,2.5" VerticalAlignment="Center">
+                                                                <Border.Style>
+                                                                    <Style TargetType="Border">
+                                                                        <Setter Property="Background" Value="#20FFFFFF"/>
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsConnected}" Value="True">
+                                                                                <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </Border.Style>
+                                                                <TextBlock Text="{Binding ActionLabel}" FontSize="10" FontWeight="SemiBold">
+                                                                    <TextBlock.Style>
+                                                                        <Style TargetType="TextBlock">
+                                                                            <Setter Property="Foreground" Value="#DDFFFFFF"/>
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding IsConnected}" Value="True">
+                                                                                    <Setter Property="Foreground" Value="{DynamicResource AccentSecondaryBrush}"/>
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </TextBlock.Style>
+                                                                </TextBlock>
+                                                            </Border>
+                                                        </Grid>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </Grid>
+
+                                <!-- Sub-Panel G: Inline Mobile Hotspot -->
+                                <Grid x:Name="SubPanelHotspot" Grid.Row="1" Visibility="Collapsed">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+
+                                    <!-- Status & Primary On/Off Toggle Card -->
+                                    <Border Grid.Row="0" CornerRadius="11" Background="#16FFFFFF" BorderBrush="#22FFFFFF" BorderThickness="1" Padding="10,7" Margin="0,0,0,7">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock x:Name="HotspotStateText" Text="Mobile Hotspot • Off" Foreground="White" FontSize="11.5" FontWeight="SemiBold"/>
+                                                <TextBlock x:Name="HotspotClientsText" Text="0 / 8 devices connected • Auto (2.4 / 5 GHz)" Foreground="#88FFFFFF" FontSize="9.5" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                            <Button x:Name="BtnHotspotInlineToggle"
+                                                    Grid.Column="1"
+                                                    Content="Turn On"
+                                                    Style="{StaticResource NotchTabButton}"
+                                                    Background="{DynamicResource AccentBrush}"
+                                                    Foreground="White"
+                                                    Padding="14,5"
+                                                    Click="BtnHotspotInlineToggle_Click"/>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- Network Name & Password Info Card -->
+                                    <Border Grid.Row="1" CornerRadius="11" Background="#12FFFFFF" BorderBrush="#1CFFFFFF" BorderThickness="1" Padding="10,7">
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="*"/>
+                                                <RowDefinition Height="*"/>
+                                            </Grid.RowDefinitions>
+
+                                            <Grid Grid.Row="0" VerticalAlignment="Center">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="96"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="Network Name" Foreground="#88FFFFFF" FontSize="10.5" VerticalAlignment="Center"/>
+                                                <TextBlock x:Name="HotspotSsidText" Grid.Column="1" Text="—" Foreground="White" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                            </Grid>
+
+                                            <Grid Grid.Row="1" VerticalAlignment="Center">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="96"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="Password" Foreground="#88FFFFFF" FontSize="10.5" VerticalAlignment="Center"/>
+                                                <TextBlock x:Name="HotspotPasswordText" Grid.Column="1" Text="••••••••" Foreground="White" FontSize="11" FontFamily="Consolas" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                <Button x:Name="BtnHotspotRevealPass" Grid.Column="2" Content="Show" Style="{StaticResource NotchTabButton}" Background="#1EFFFFFF" Foreground="#DDFFFFFF" Padding="8,2.5" FontSize="9.5" Margin="6,0,0,0" Click="BtnHotspotRevealPass_Click"/>
+                                                <Button x:Name="BtnHotspotCopyPass" Grid.Column="3" Content="Copy" Style="{StaticResource NotchTabButton}" Background="{DynamicResource AccentSoftBrush}" Foreground="White" Padding="8,2.5" FontSize="9.5" Margin="4,0,0,0" Click="BtnHotspotCopyPass_Click"/>
+                                            </Grid>
+                                        </Grid>
+                                    </Border>
+                                </Grid>
                             </Grid>
                         </Border>
                     </Grid>
@@ -867,6 +1191,257 @@
                             </Button>
                         </StackPanel>
                     </Grid>
+                </Grid>
+
+                <!-- ================= TAB: APP LAUNCHER (SHORTCUTS) ================= -->
+                <Grid x:Name="AppsTabView" Grid.Row="1" Margin="20,6,20,16" Height="214" VerticalAlignment="Top" Visibility="Collapsed">
+                    <!-- View A: Pinned App Shortcuts Grid -->
+                    <Grid x:Name="AppsGridView">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <Border Grid.Row="0"
+                                CornerRadius="14"
+                                Background="{DynamicResource SurfacePanelBrush}"
+                                BorderBrush="{DynamicResource SurfacePanelBorderBrush}"
+                                BorderThickness="1"
+                                Padding="8">
+                            <Grid>
+                                <!-- Empty State -->
+                                <StackPanel x:Name="AppsEmptyState" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                    <Path Data="M4,4H8V8H4V4M10,4H14V8H10V4M16,4H20V8H16V4M4,10H8V14H4V10M10,10H14V14H10V10M16,10H20V14H16V10M4,16H8V20H4V16M10,16H14V20H10V16M16,16H20V20H16V16Z"
+                                          Fill="{DynamicResource AccentMutedBrush}" Width="28" Height="28" Stretch="Uniform" Margin="0,0,0,7"/>
+                                    <TextBlock Text="Pin your favorite apps for 1-click launch" Foreground="#CCFFFFFF" FontSize="12" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="Click + Add App, browse an .exe, or drag shortcuts right here" Foreground="#77FFFFFF" FontSize="10" HorizontalAlignment="Center" Margin="0,3,0,0"/>
+                                </StackPanel>
+
+                                <!-- Pinned Shortcuts Launchpad Wrap Grid -->
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                    <ItemsControl x:Name="PinnedAppsItemsControl">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel Orientation="Horizontal"/>
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Style="{StaticResource QuickTileButton}"
+                                                        Width="80"
+                                                        Height="76"
+                                                        Margin="4"
+                                                        Click="PinnedAppTile_Click"
+                                                        MouseRightButtonUp="PinnedAppTile_RightClick"
+                                                        ToolTip="Click: Launch app | Right-click: Remove shortcut">
+                                                    <Grid Margin="5">
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition Height="*"/>
+                                                            <RowDefinition Height="Auto"/>
+                                                        </Grid.RowDefinitions>
+
+                                                        <Border Width="38" Height="38" CornerRadius="10" Background="#16FFFFFF" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                                            <Grid>
+                                                                <Image Source="{Binding Icon}" Width="30" Height="30" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                                <Path Data="M4,4H8V8H4V4M10,4H14V8H10V4M16,4H20V8H16V4M4,10H8V14H4V10M10,10H14V14H10V10M16,10H20V14H16V10M4,16H8V20H4V16M10,16H14V20H10V16M16,16H20V20H16V16Z"
+                                                                      Fill="{DynamicResource AccentSecondaryBrush}" Width="18" Height="18" Stretch="Uniform">
+                                                                    <Path.Style>
+                                                                        <Style TargetType="Path">
+                                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
+                                                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </Path.Style>
+                                                                </Path>
+                                                            </Grid>
+                                                        </Border>
+
+                                                        <TextBlock Grid.Row="1"
+                                                                   Text="{Binding Name}"
+                                                                   Foreground="#F2FFFFFF"
+                                                                   FontSize="10"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   HorizontalAlignment="Center"
+                                                                   MaxWidth="70"
+                                                                   Margin="0,4,0,0"/>
+                                                    </Grid>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </Grid>
+                        </Border>
+
+                        <!-- Footer Actions -->
+                        <Grid Grid.Row="1" Margin="2,8,2,0">
+                            <TextBlock x:Name="AppsFooterHintText"
+                                       Text="Click to launch • Right-click to remove"
+                                       Foreground="#77FFFFFF"
+                                       FontSize="10"
+                                       VerticalAlignment="Center"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Content="+ Add App"
+                                        Style="{StaticResource NotchTabButton}"
+                                        Background="{DynamicResource AccentBrush}"
+                                        Foreground="White"
+                                        Padding="11,4"
+                                        Click="BtnOpenAppPicker_Click"/>
+                                <Button Content="Browse .exe"
+                                        Style="{StaticResource NotchTabButton}"
+                                        Background="{DynamicResource AccentSoftBrush}"
+                                        Foreground="White"
+                                        Margin="6,0,0,0"
+                                        Click="BtnBrowseAppExe_Click"/>
+                                <Button x:Name="BtnClearApps"
+                                        Content="Clear"
+                                        Style="{StaticResource NotchTabButton}"
+                                        Background="#1AFFFFFF"
+                                        Foreground="#FFFB7185"
+                                        Margin="6,0,0,0"
+                                        Visibility="Collapsed"
+                                        Click="BtnClearApps_Click"/>
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+
+                    <!-- View B: Inline Installed Apps Picker (with Live Search) -->
+                    <Border x:Name="AppsPickerView"
+                            CornerRadius="14"
+                            Background="{DynamicResource SurfacePanelBrush}"
+                            BorderBrush="{DynamicResource AccentBorderBrush}"
+                            BorderThickness="1"
+                            Padding="12,8"
+                            Visibility="Collapsed">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <!-- Picker Header -->
+                            <Grid Grid.Row="0" Margin="0,0,0,7">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="Select Apps to Pin" Foreground="White" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="AppPickerStatusText" Text="" Foreground="{DynamicResource AccentSecondaryBrush}" FontSize="10" Margin="8,1,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Content="Browse .exe"
+                                            Style="{StaticResource NotchTabButton}"
+                                            Background="{DynamicResource AccentSoftBrush}"
+                                            Foreground="White"
+                                            Margin="0,0,6,0"
+                                            Click="BtnBrowseAppExe_Click"/>
+                                    <Button Content="← Done"
+                                            Style="{StaticResource NotchTabButton}"
+                                            Background="#20FFFFFF"
+                                            Foreground="White"
+                                            Click="BtnCloseAppPicker_Click"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Inline Search Bar -->
+                            <Border Grid.Row="1"
+                                    CornerRadius="9"
+                                    Background="#18FFFFFF"
+                                    BorderBrush="#2CFFFFFF"
+                                    BorderThickness="1"
+                                    Padding="8,4"
+                                    Margin="0,0,0,7">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Path Data="M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z"
+                                          Fill="#88FFFFFF" Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                                    <Grid Grid.Column="1">
+                                        <TextBlock x:Name="AppSearchPlaceholder"
+                                                   Text="Search installed apps (Chrome, Telegram, VS Code...)"
+                                                   Foreground="#66FFFFFF"
+                                                   FontSize="11"
+                                                   VerticalAlignment="Center"
+                                                   IsHitTestVisible="False"/>
+                                        <TextBox x:Name="AppSearchBox"
+                                                 Background="Transparent"
+                                                 Foreground="White"
+                                                 CaretBrush="White"
+                                                 BorderThickness="0"
+                                                 FontSize="11"
+                                                 VerticalContentAlignment="Center"
+                                                 PreviewMouseDown="AppSearchBox_PreviewMouseDown"
+                                                 TextChanged="AppSearchBox_TextChanged"/>
+                                    </Grid>
+                                </Grid>
+                            </Border>
+
+                            <!-- Installed Apps Scroll List -->
+                            <Grid Grid.Row="2">
+                                <TextBlock x:Name="AppPickerEmptyText"
+                                           Text="Scanning installed apps..."
+                                           Foreground="#88FFFFFF"
+                                           FontSize="11"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           Visibility="Collapsed"/>
+
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl x:Name="InstalledAppsItemsControl">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Style="{StaticResource QuickTileButton}"
+                                                        Height="36"
+                                                        Margin="0,2"
+                                                        Click="InstalledAppItem_Click">
+                                                    <Grid Margin="10,0">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <Image Source="{Binding Icon}" Width="20" Height="20" Stretch="Uniform" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                        <TextBlock Grid.Column="1" Text="{Binding Name}" Foreground="White" FontSize="11" FontWeight="Medium" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                        <Border Grid.Column="2" CornerRadius="7" Padding="9,2.5" VerticalAlignment="Center">
+                                                            <Border.Style>
+                                                                <Style TargetType="Border">
+                                                                    <Setter Property="Background" Value="#20FFFFFF"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsPinned}" Value="True">
+                                                                            <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Border.Style>
+                                                            <TextBlock Text="{Binding ActionLabel}" FontSize="10" FontWeight="SemiBold">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Setter Property="Foreground" Value="#DDFFFFFF"/>
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsPinned}" Value="True">
+                                                                                <Setter Property="Foreground" Value="{DynamicResource AccentSecondaryBrush}"/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                        </Border>
+                                                    </Grid>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </Grid>
+                        </Grid>
+                    </Border>
                 </Grid>
 
                 <!-- ================= TAB 3: WINDOWS NOTIFICATIONS ================= -->
