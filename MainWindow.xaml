@@ -20,17 +20,6 @@
           HorizontalAlignment="Center"
           Background="{x:Null}">
 
-        <!-- Layer 0: Floating Ambient Drop Shadow strictly underneath the glass -->
-        <Path x:Name="NotchShadowPath"
-              Fill="#FF06060A"
-              HorizontalAlignment="Center"
-              VerticalAlignment="Top"
-              IsHitTestVisible="False">
-            <Path.Effect>
-                <DropShadowEffect x:Name="NotchShadowEffect" Color="#FF000000" BlurRadius="26" ShadowDepth="8" Opacity="0.62"/>
-            </Path.Effect>
-        </Path>
-
         <!-- Layer 1: Real-Time Apple Liquid Glass Optical Engine (Refraction + RGB Dispersion + Fresnel Rim) -->
         <Grid x:Name="GlassBackdropHost"
               Width="700"
@@ -296,7 +285,7 @@
             <!-- ========================================================= -->
             <Grid x:Name="ExpandedLayer"
                   Width="568"
-                  Height="372"
+                  Height="396"
                   VerticalAlignment="Top"
                   HorizontalAlignment="Center"
                   Margin="0,8,0,0"
@@ -1194,7 +1183,7 @@
                 </Grid>
 
                 <!-- ================= TAB: APP LAUNCHER (SHORTCUTS) ================= -->
-                <Grid x:Name="AppsTabView" Grid.Row="1" Margin="20,6,20,16" Height="214" VerticalAlignment="Top" Visibility="Collapsed">
+                <Grid x:Name="AppsTabView" Grid.Row="1" Margin="20,6,20,14" Height="202" VerticalAlignment="Top" Visibility="Collapsed">
                     <!-- View A: Pinned App Shortcuts Grid -->
                     <Grid x:Name="AppsGridView">
                         <Grid.RowDefinitions>
@@ -1207,7 +1196,10 @@
                                 Background="{DynamicResource SurfacePanelBrush}"
                                 BorderBrush="{DynamicResource SurfacePanelBorderBrush}"
                                 BorderThickness="1"
-                                Padding="8">
+                                Padding="8"
+                                AllowDrop="True"
+                                DragOver="PinnedAppsArea_DragOver"
+                                Drop="PinnedAppsArea_Drop">
                             <Grid>
                                 <!-- Empty State -->
                                 <StackPanel x:Name="AppsEmptyState" VerticalAlignment="Center" HorizontalAlignment="Center">
@@ -1217,7 +1209,7 @@
                                     <TextBlock Text="Click + Add App, browse an .exe, or drag shortcuts right here" Foreground="#77FFFFFF" FontSize="10" HorizontalAlignment="Center" Margin="0,3,0,0"/>
                                 </StackPanel>
 
-                                <!-- Pinned Shortcuts Launchpad Wrap Grid -->
+                                <!-- Pinned Shortcuts Launchpad Wrap Grid (Drag to Reorder) -->
                                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                     <ItemsControl x:Name="PinnedAppsItemsControl">
                                         <ItemsControl.ItemsPanel>
@@ -1229,35 +1221,40 @@
                                             <DataTemplate>
                                                 <Button Style="{StaticResource QuickTileButton}"
                                                         Width="80"
-                                                        Height="76"
+                                                        Height="74"
                                                         Margin="4"
+                                                        AllowDrop="True"
                                                         Click="PinnedAppTile_Click"
                                                         MouseRightButtonUp="PinnedAppTile_RightClick"
-                                                        ToolTip="Click: Launch app | Right-click: Remove shortcut">
+                                                        PreviewMouseLeftButtonDown="PinnedAppTile_PreviewMouseDown"
+                                                        PreviewMouseMove="PinnedAppTile_PreviewMouseMove"
+                                                        PreviewMouseLeftButtonUp="PinnedAppTile_PreviewMouseUp"
+                                                        DragEnter="PinnedAppTile_DragEnter"
+                                                        DragOver="PinnedAppTile_DragOver"
+                                                        Drop="PinnedAppTile_Drop"
+                                                        ToolTip="Click: Launch | Drag: Reorder | Right-click: Remove">
                                                     <Grid Margin="5">
                                                         <Grid.RowDefinitions>
                                                             <RowDefinition Height="*"/>
                                                             <RowDefinition Height="Auto"/>
                                                         </Grid.RowDefinitions>
 
-                                                        <Border Width="38" Height="38" CornerRadius="10" Background="#16FFFFFF" VerticalAlignment="Center" HorizontalAlignment="Center">
-                                                            <Grid>
-                                                                <Image Source="{Binding Icon}" Width="30" Height="30" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
-                                                                <Path Data="M4,4H8V8H4V4M10,4H14V8H10V4M16,4H20V8H16V4M4,10H8V14H4V10M10,10H14V14H10V10M16,10H20V14H16V10M4,16H8V20H4V16M10,16H14V20H10V16M16,16H20V20H16V16Z"
-                                                                      Fill="{DynamicResource AccentSecondaryBrush}" Width="18" Height="18" Stretch="Uniform">
-                                                                    <Path.Style>
-                                                                        <Style TargetType="Path">
-                                                                            <Setter Property="Visibility" Value="Collapsed"/>
-                                                                            <Style.Triggers>
-                                                                                <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
-                                                                                    <Setter Property="Visibility" Value="Visible"/>
-                                                                                </DataTrigger>
-                                                                            </Style.Triggers>
-                                                                        </Style>
-                                                                    </Path.Style>
-                                                                </Path>
-                                                            </Grid>
-                                                        </Border>
+                                                        <Grid Width="34" Height="34" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                                            <Image Source="{Binding Icon}" Width="32" Height="32" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                            <Path Data="M4,4H8V8H4V4M10,4H14V8H10V4M16,4H20V8H16V4M4,10H8V14H4V10M10,10H14V14H10V10M16,10H20V14H16V10M4,16H8V20H4V16M10,16H14V20H10V16M16,16H20V20H16V16Z"
+                                                                  Fill="{DynamicResource AccentSecondaryBrush}" Width="20" Height="20" Stretch="Uniform">
+                                                                <Path.Style>
+                                                                    <Style TargetType="Path">
+                                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
+                                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </Path.Style>
+                                                            </Path>
+                                                        </Grid>
 
                                                         <TextBlock Grid.Row="1"
                                                                    Text="{Binding Name}"
@@ -1266,7 +1263,7 @@
                                                                    TextTrimming="CharacterEllipsis"
                                                                    HorizontalAlignment="Center"
                                                                    MaxWidth="70"
-                                                                   Margin="0,4,0,0"/>
+                                                                   Margin="0,3,0,0"/>
                                                     </Grid>
                                                 </Button>
                                             </DataTemplate>
@@ -1277,9 +1274,9 @@
                         </Border>
 
                         <!-- Footer Actions -->
-                        <Grid Grid.Row="1" Margin="2,8,2,0">
+                        <Grid Grid.Row="1" Margin="6,8,6,0">
                             <TextBlock x:Name="AppsFooterHintText"
-                                       Text="Click to launch • Right-click to remove"
+                                       Text="Drag to reorder • Right-click to remove"
                                        Foreground="#77FFFFFF"
                                        FontSize="10"
                                        VerticalAlignment="Center"/>

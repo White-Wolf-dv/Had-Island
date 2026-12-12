@@ -101,6 +101,14 @@ public partial class MainWindow : Window
     private Point _dragStartPoint;
     private ShelfItem? _dragCandidate;
 
+    // App Launcher Drag-to-Reorder
+    private const string AppReorderDragFormat = "HadIsland.AppReorder";
+    private Point _appDragStartPoint;
+    private AppShortcutItem? _appDragCandidate;
+    private bool _isReorderingApp;
+    private double _lastAppReorderSwapTime;
+    private double _lastAppDragEndTime;
+
     private Border[] _vizBars = [];
 
     public MainWindow()
@@ -122,7 +130,7 @@ public partial class MainWindow : Window
         _hoverCloseTimer.Tick += (_, _) =>
         {
             _hoverCloseTimer.Stop();
-            if (!_isDialogOpen && !_isInlineInputActive && !NotchRoot.IsMouseOver && _state == NotchState.Expanded)
+            if (!_isDialogOpen && !_isInlineInputActive && !_isReorderingApp && !NotchRoot.IsMouseOver && _state == NotchState.Expanded)
                 TransitionToIdleState();
         };
 
@@ -332,11 +340,11 @@ public partial class MainWindow : Window
 
     private double GetExpandedTargetHeight() => _activeTab switch
     {
-        ExpandedTab.ControlCenter => _activeControlSubPanel == ControlSubPanel.None ? 344 : 374,
-        ExpandedTab.Apps => _isAppPickerOpen ? 330 : 254,
-        ExpandedTab.Notifications => 306,
-        ExpandedTab.Settings => 296,
-        _ => 214
+        ExpandedTab.ControlCenter => _activeControlSubPanel == ControlSubPanel.None ? 358 : 388,
+        ExpandedTab.Apps => _isAppPickerOpen ? 346 : 268,
+        ExpandedTab.Notifications => 318,
+        ExpandedTab.Settings => 306,
+        _ => 226
     };
 
     private void TransitionToIdleState()
@@ -491,7 +499,6 @@ public partial class MainWindow : Window
             _springBotR.Value);
 
         NotchPath.Data = geometry;
-        NotchShadowPath.Data = geometry;
 
         double glassAlpha = Math.Clamp(_springGlassAlpha.Value, 0, 1);
         bool allowBackdrop = !BackdropBlurService.IsReducedTransparencyEnabled();
@@ -1420,7 +1427,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (_state == NotchState.Expanded)
+        if (_state == NotchState.Expanded && !_isReorderingApp)
         {
             _hoverCloseTimer.Stop();
             _hoverCloseTimer.Start();
@@ -1450,6 +1457,11 @@ public partial class MainWindow : Window
     private void NotchRoot_PreviewDragEnter(object sender, DragEventArgs e)
     {
         if (_gamingModeEnabled) { e.Effects = DragDropEffects.None; e.Handled = true; return; }
+        if (e.Data.GetDataPresent(AppReorderDragFormat))
+        {
+            e.Effects = DragDropEffects.Move;
+            return;
+        }
         if (e.Data.GetDataPresent(DataFormats.FileDrop))
         {
             e.Effects = DragDropEffects.Copy;
@@ -1479,12 +1491,24 @@ public partial class MainWindow : Window
 
     private void NotchRoot_PreviewDragOver(object sender, DragEventArgs e)
     {
+        if (e.Data.GetDataPresent(AppReorderDragFormat))
+        {
+            e.Effects = DragDropEffects.Move;
+            return;
+        }
         e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
     }
 
     private void NotchRoot_Drop(object sender, DragEventArgs e)
     {
+        if (e.Data.GetDataPresent(AppReorderDragFormat))
+        {
+            _appLauncherService.SaveOrder();
+            e.Handled = true;
+            return;
+        }
+
         if (e.Data.GetDataPresent(DataFormats.FileDrop) &&
             e.Data.GetData(DataFormats.FileDrop) is string[] files &&
             files.Length > 0)
@@ -1612,11 +1636,119 @@ public partial class MainWindow : Window
         BtnClearApps.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
         AppsFooterHintText.Text = count == 0
             ? "Add apps for 1-click launch"
-            : $"{count} {(count == 1 ? "app" : "apps")} pinned • Right-click to remove";
+            : $"{count} {(count == 1 ? "app" : "apps")} • Drag to reorder • Right-click to remove";
+    }
+
+    private void PinnedAppTile_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        _appDragStartPoint = e.GetPosition(null);
+        _appDragCandidate = (sender as FrameworkElement)?.DataContext as AppShortcutItem;
+    }
+
+    private void PinnedAppTile_PreviewMouseUp(object sender, MouseButtonEventArgs e)
+    {
+        _appDragCandidate = null;
+    }
+
+    private void PinnedAppTile_PreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed || _appDragCandidate is null || _isReorderingApp)
+            return;
+
+        Point current = e.GetPosition(null);
+        double minX = Math.Max(6.0, SystemParameters.MinimumHorizontalDragDistance);
+        double minY = Math.Max(6.0, SystemParameters.MinimumVerticalDragDistance);
+
+        if (Math.Abs(current.X - _appDragStartPoint.X) < minX &&
+            Math.Abs(current.Y - _appDragStartPoint.Y) < minY)
+            return;
+
+        var dragged = _appDragCandidate;
+        _appDragCandidate = null;
+        _isReorderingApp = true;
+        _hoverCloseTimer.Stop();
+
+        var visual = sender as UIElement;
+        if (visual is not null) visual.Opacity = 0.45;
+
+        try
+        {
+            var data = new DataObject(AppReorderDragFormat, dragged);
+            DragDrop.DoDragDrop((DependencyObject)sender, data, DragDropEffects.Move);
+        }
+        finally
+        {
+            if (visual is not null) visual.Opacity = 1.0;
+            _isReorderingApp = false;
+            _lastAppDragEndTime = _clock.Elapsed.TotalSeconds;
+            _appLauncherService.SaveOrder();
+        }
+    }
+
+    private void PinnedAppTile_DragEnter(object sender, DragEventArgs e) => HandleAppTileDragHover(sender, e);
+    private void PinnedAppTile_DragOver(object sender, DragEventArgs e) => HandleAppTileDragHover(sender, e);
+
+    private void HandleAppTileDragHover(object sender, DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(AppReorderDragFormat))
+            return;
+
+        e.Effects = DragDropEffects.Move;
+        e.Handled = true;
+
+        if (e.Data.GetData(AppReorderDragFormat) is not AppShortcutItem dragged)
+            return;
+        if ((sender as FrameworkElement)?.DataContext is not AppShortcutItem target)
+            return;
+        if (ReferenceEquals(dragged, target))
+            return;
+
+        double now = _clock.Elapsed.TotalSeconds;
+        if ((now - _lastAppReorderSwapTime) < 0.14)
+            return;
+
+        _lastAppReorderSwapTime = now;
+        _appLauncherService.MoveApp(dragged, target, save: false);
+    }
+
+    private void PinnedAppTile_Drop(object sender, DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(AppReorderDragFormat))
+            return;
+
+        if (e.Data.GetData(AppReorderDragFormat) is AppShortcutItem dragged &&
+            (sender as FrameworkElement)?.DataContext is AppShortcutItem target &&
+            !ReferenceEquals(dragged, target))
+        {
+            _appLauncherService.MoveApp(dragged, target, save: false);
+        }
+
+        _appLauncherService.SaveOrder();
+        e.Handled = true;
+    }
+
+    private void PinnedAppsArea_DragOver(object sender, DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(AppReorderDragFormat))
+            return;
+        e.Effects = DragDropEffects.Move;
+        e.Handled = true;
+    }
+
+    private void PinnedAppsArea_Drop(object sender, DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(AppReorderDragFormat))
+            return;
+        _appLauncherService.SaveOrder();
+        e.Handled = true;
     }
 
     private void PinnedAppTile_Click(object sender, RoutedEventArgs e)
     {
+        // Ignore click fired right after completing a drag-to-reorder gesture
+        if (_isReorderingApp || (_clock.Elapsed.TotalSeconds - _lastAppDragEndTime) < 0.25)
+            return;
+
         if ((sender as FrameworkElement)?.DataContext is not AppShortcutItem item)
             return;
 
@@ -1639,7 +1771,7 @@ public partial class MainWindow : Window
     private async void BtnOpenAppPicker_Click(object sender, RoutedEventArgs e)
     {
         _isAppPickerOpen = true;
-        AppsTabView.Height = 290;
+        AppsTabView.Height = 280;
         AppsGridView.Visibility = Visibility.Collapsed;
         AppsPickerView.Visibility = Visibility.Visible;
         AppSearchBox.Text = string.Empty;
@@ -1674,7 +1806,7 @@ public partial class MainWindow : Window
         _isAppPickerOpen = false;
         AppsPickerView.Visibility = Visibility.Collapsed;
         AppsGridView.Visibility = Visibility.Visible;
-        AppsTabView.Height = 214;
+        AppsTabView.Height = 202;
 
         if (_isInlineInputActive && _pendingPasswordNetwork is null)
             SetKeyboardInputAllowed(false);
@@ -2175,13 +2307,6 @@ public partial class MainWindow : Window
             NotchPath.Stroke = Brushes.Transparent;
             NotchPath.StrokeThickness = 0;
 
-            // Floating ambient shadow strictly behind the transparent glass
-            NotchShadowPath.Fill = new SolidColorBrush(Color.FromArgb(145, 0, 0, 0));
-            NotchShadowEffect.Color = Colors.Black;
-            NotchShadowEffect.BlurRadius = 28;
-            NotchShadowEffect.ShadowDepth = 9;
-            NotchShadowEffect.Opacity = 0.34;
-
             // Nested Apple Liquid Glass diagonal specular borders for inner cards & pills
             var nestedRim = new LinearGradientBrush
             {
@@ -2218,12 +2343,6 @@ public partial class MainWindow : Window
             NotchPath.Fill = new SolidColorBrush(Color.FromRgb(6, 6, 10));
             NotchPath.Stroke = new SolidColorBrush(Color.FromArgb(29, 255, 255, 255));
             NotchPath.StrokeThickness = 0.75;
-
-            NotchShadowPath.Fill = new SolidColorBrush(Color.FromRgb(6, 6, 10));
-            NotchShadowEffect.Color = Colors.Black;
-            NotchShadowEffect.BlurRadius = 26;
-            NotchShadowEffect.ShadowDepth = 7;
-            NotchShadowEffect.Opacity = 0.68;
 
             Application.Current.Resources["TileOffBrush"] = new SolidColorBrush(Color.FromArgb(24, 255, 255, 255));
             Application.Current.Resources["TileOffBorderBrush"] = new SolidColorBrush(Color.FromArgb(34, 255, 255, 255));

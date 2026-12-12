@@ -110,6 +110,20 @@ public sealed class AppLauncherService
         return true;
     }
 
+    public void MoveApp(AppShortcutItem source, AppShortcutItem target, bool save = true)
+    {
+        int oldIndex = PinnedApps.IndexOf(source);
+        int newIndex = PinnedApps.IndexOf(target);
+        if (oldIndex < 0 || newIndex < 0 || oldIndex == newIndex)
+            return;
+
+        PinnedApps.Move(oldIndex, newIndex);
+        if (save)
+            Save();
+    }
+
+    public void SaveOrder() => Save();
+
     public void Clear()
     {
         if (PinnedApps.Count == 0) return;
