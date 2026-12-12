@@ -6,6 +6,7 @@ public enum NotchState
     Compact,
     TransientHud,
     NotificationBanner,
+    UpdateBanner,
     Expanded
 }
 

@@ -1,8 +1,5 @@
 namespace HadIsland.Engine;
 
-/// <summary>
-/// Under-damped spring physics interpolator modeled after Apple's SwiftUI/UIKit springs.
-/// </summary>
 public sealed class SpringValue
 {
     public double Value { get; private set; }
@@ -10,17 +7,30 @@ public sealed class SpringValue
     public double Target { get; set; }
     public double Stiffness { get; set; }
     public double Damping { get; set; }
+    public double Precision { get; set; }
 
-    public SpringValue(double initialValue, double stiffness = 310.0, double damping = 25.5)
+    public SpringValue(
+        double initialValue,
+        double stiffness = 310.0,
+        double damping = 25.5,
+        double precision = 0.08)
     {
         Value = initialValue;
         Target = initialValue;
         Stiffness = stiffness;
         Damping = damping;
+        Precision = precision;
     }
 
     public bool IsSettled =>
-        Math.Abs(Target - Value) < 0.08 && Math.Abs(Velocity) < 0.08;
+        Math.Abs(Target - Value) < Precision &&
+        Math.Abs(Velocity) < (Precision * 4.0);
+
+    public void Configure(double stiffness, double damping)
+    {
+        Stiffness = stiffness;
+        Damping = damping;
+    }
 
     public void Snap(double value)
     {
@@ -38,9 +48,8 @@ public sealed class SpringValue
             return;
         }
 
-        const double maxSubStep = 1.0 / 120.0;
+        const double maxSubStep = 1.0 / 180.0;
         double remaining = Math.Min(dt, 0.04);
-
         while (remaining > 0)
         {
             double step = Math.Min(remaining, maxSubStep);
