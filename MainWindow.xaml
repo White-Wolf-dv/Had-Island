@@ -467,9 +467,9 @@ VerticalAlignment="Center"/>
 </Grid>
 <Grid x:Name="MediaTabView" Grid.Row="1" Margin="20,4,20,14" Height="166" VerticalAlignment="Top">
 <Grid.ColumnDefinitions>
-<ColumnDefinition Width="104"/>
+<ColumnDefinition Width="100"/>
 <ColumnDefinition Width="*"/>
-<ColumnDefinition Width="136"/>
+<ColumnDefinition Width="178"/>
 </Grid.ColumnDefinitions>
 <Grid VerticalAlignment="Center" HorizontalAlignment="Left">
 <Border x:Name="AlbumGlow" Width="92" Height="92" CornerRadius="18" Background="#557C86FF">
@@ -487,7 +487,7 @@ HorizontalAlignment="Center" VerticalAlignment="Center"/>
 </Grid>
 </Border>
 </Grid>
-<Grid Grid.Column="1" Margin="10,2,12,2" VerticalAlignment="Center">
+<Grid Grid.Column="1" Margin="10,2,10,2" VerticalAlignment="Center">
 <Grid.RowDefinitions>
 <RowDefinition Height="Auto"/>
 <RowDefinition Height="Auto"/>
@@ -509,8 +509,8 @@ HorizontalAlignment="Center" VerticalAlignment="Center"/>
 </Button>
 </StackPanel>
 </Grid>
-<TextBlock x:Name="TrackTitleText" Grid.Row="1" Text="Nothing Playing" Foreground="White" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="250"/>
-<TextBlock x:Name="TrackArtistText" Grid.Row="2" Text="Click + to play local music or sync system media" Foreground="#99FFFFFF" FontSize="11" TextTrimming="CharacterEllipsis" MaxWidth="250" Margin="0,1,0,8"/>
+<TextBlock x:Name="TrackTitleText" Grid.Row="1" Text="Nothing Playing" Foreground="White" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="228"/>
+<TextBlock x:Name="TrackArtistText" Grid.Row="2" Text="Click + to play local music or sync system media" Foreground="#99FFFFFF" FontSize="11" TextTrimming="CharacterEllipsis" MaxWidth="228" Margin="0,1,0,8"/>
 <Grid Grid.Row="3" Margin="0,0,0,8">
 <Grid.RowDefinitions>
 <RowDefinition Height="Auto"/>
@@ -530,25 +530,215 @@ MouseLeftButtonDown="MediaProgressTrack_MouseDown">
 <TextBlock x:Name="TrackDurationText" Text="0:00" Foreground="#88FFFFFF" FontSize="9.5" FontFamily="Consolas" HorizontalAlignment="Right"/>
 </Grid>
 </Grid>
-<StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Center">
+<Grid Grid.Row="4">
+<StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
 <Button Style="{StaticResource IconPillButton}" Click="BtnPrev_Click" ToolTip="Previous">
 <Path Data="M6,6H8V18H6M9.5,12L18,18V6" Fill="White" Width="14" Height="14" Stretch="Uniform"/>
 </Button>
-<Button Style="{StaticResource IconPillButton}" Margin="12,0" Padding="10,7" Background="#1FFFFFFF" Click="BtnPlayPause_Click" ToolTip="Play / Pause">
+<Button Style="{StaticResource IconPillButton}" Margin="10,0" Padding="10,7" Background="#1FFFFFFF" Click="BtnPlayPause_Click" ToolTip="Play / Pause">
 <Path x:Name="PlayPauseIcon" Data="M8,5.14V19.14L19,12.14L8,5.14Z" Fill="White" Width="15" Height="15" Stretch="Uniform"/>
 </Button>
 <Button Style="{StaticResource IconPillButton}" Click="BtnNext_Click" ToolTip="Next">
 <Path Data="M16,18H18V6H16M6,18L14.5,12L6,6V18Z" Fill="White" Width="14" Height="14" Stretch="Uniform"/>
 </Button>
 </StackPanel>
+<Button x:Name="BtnLoopMode"
+Style="{StaticResource IconPillButton}"
+HorizontalAlignment="Right"
+VerticalAlignment="Center"
+Padding="6"
+Click="BtnLoopMode_Click"
+ToolTip="Loop: Off">
+<Path x:Name="LoopModeIcon"
+Data="M17,17H7V14L3,18L7,22V19H19V13H17M7,7H17V10L21,6L17,2V5H5V11H7V7Z"
+Fill="#80FFFFFF"
+Width="13.5" Height="13.5"
+Stretch="Uniform"/>
+</Button>
 </Grid>
-<Border Grid.Column="2" CornerRadius="15" Background="{DynamicResource SurfacePanelBrush}" BorderBrush="{DynamicResource SurfacePanelBorderBrush}" BorderThickness="1" Margin="4,8,0,8" Cursor="Hand" MouseLeftButtonDown="QuickDropZone_Click">
-<StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="8">
-<Path Data="M19,15V19H5V15H3V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V15M11,5V13.17L7.41,9.59L6,11L12,17L18,11L16.59,9.58L13,13.17V5H11Z"
-Fill="{DynamicResource AccentSecondaryBrush}" Width="22" Height="22" Stretch="Uniform" Margin="0,0,0,7"/>
-<TextBlock Text="File Shelf" Foreground="#EEFFFFFF" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-<TextBlock x:Name="QuickShelfCountText" Text="Drop files here" Foreground="#88FFFFFF" FontSize="10" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+</Grid>
+<Border Grid.Column="2"
+CornerRadius="15"
+Background="{DynamicResource SurfacePanelBrush}"
+BorderBrush="{DynamicResource SurfacePanelBorderBrush}"
+BorderThickness="1"
+Margin="2,4,0,4"
+Padding="7,6">
+<Grid>
+<Grid.RowDefinitions>
+<RowDefinition Height="Auto"/>
+<RowDefinition Height="*"/>
+</Grid.RowDefinitions>
+<Grid Grid.Row="0" Margin="2,0,0,5">
+<StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left">
+<TextBlock Text="Playlist" Foreground="#EEFFFFFF" FontSize="10.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+<Border Background="{DynamicResource AccentSoftBrush}"
+CornerRadius="6"
+Padding="5,0.5"
+Margin="5,0,0,0"
+VerticalAlignment="Center">
+<TextBlock x:Name="PlaylistCountText" Text="0" Foreground="{DynamicResource AccentSecondaryBrush}" FontSize="9" FontWeight="Bold"/>
+</Border>
 </StackPanel>
+<StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+<Button Style="{StaticResource IconPillButton}" Padding="4,2" Click="BtnAddMusicFiles_Click" ToolTip="Add songs to playlist">
+<Path Data="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z" Fill="#DDFFFFFF" Width="10" Height="10" Stretch="Uniform"/>
+</Button>
+<Button x:Name="BtnClearPlaylist"
+Style="{StaticResource IconPillButton}"
+Padding="4,2"
+Margin="2,0,0,0"
+Visibility="Collapsed"
+Click="BtnClearPlaylist_Click"
+ToolTip="Clear playlist">
+<Path Data="M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z" Fill="#CCFB7185" Width="10" Height="10" Stretch="Uniform"/>
+</Button>
+</StackPanel>
+</Grid>
+<Grid Grid.Row="1">
+<StackPanel x:Name="PlaylistEmptyState" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="4">
+<Path Data="M15,6H3V8H15V6M15,10H3V12H15V10M3,16H11V14H3V16M17,6V14.18C16.69,14.07 16.35,14 16,14A3,3 0 0,0 13,17A3,3 0 0,0 16,20A3,3 0 0,0 19,17V8H22V6H17Z"
+Fill="{DynamicResource AccentMutedBrush}" Width="20" Height="20" Stretch="Uniform" Margin="0,0,0,5"/>
+<TextBlock Text="Playlist is empty" Foreground="#99FFFFFF" FontSize="10" HorizontalAlignment="Center"/>
+<Button Content="+ Add Songs"
+Style="{StaticResource NotchTabButton}"
+Background="{DynamicResource AccentSoftBrush}"
+Foreground="White"
+Padding="9,3"
+FontSize="9.5"
+Margin="0,6,0,0"
+Click="BtnAddMusicFiles_Click"/>
+</StackPanel>
+<ScrollViewer x:Name="PlaylistScrollViewer"
+VerticalScrollBarVisibility="Auto"
+HorizontalScrollBarVisibility="Disabled">
+<ScrollViewer.Resources>
+<Style TargetType="ScrollBar">
+<Setter Property="Width" Value="4"/>
+<Setter Property="MinWidth" Value="4"/>
+<Setter Property="Background" Value="Transparent"/>
+<Setter Property="Template">
+<Setter.Value>
+<ControlTemplate TargetType="ScrollBar">
+<Track x:Name="PART_Track" IsDirectionReversed="True">
+<Track.Thumb>
+<Thumb>
+<Thumb.Template>
+<ControlTemplate TargetType="Thumb">
+<Border CornerRadius="2" Background="#3AFFFFFF"/>
+</ControlTemplate>
+</Thumb.Template>
+</Thumb>
+</Track.Thumb>
+</Track>
+</ControlTemplate>
+</Setter.Value>
+</Setter>
+</Style>
+</ScrollViewer.Resources>
+<ItemsControl x:Name="PlaylistItemsControl">
+<ItemsControl.ItemTemplate>
+<DataTemplate>
+<Border Margin="0,1.5,2,1.5"
+CornerRadius="8"
+BorderThickness="1">
+<Border.Style>
+<Style TargetType="Border">
+<Setter Property="Background" Value="#12FFFFFF"/>
+<Setter Property="BorderBrush" Value="Transparent"/>
+<Style.Triggers>
+<DataTrigger Binding="{Binding IsCurrent}" Value="True">
+<Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+<Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}"/>
+</DataTrigger>
+<Trigger Property="IsMouseOver" Value="True">
+<Setter Property="Background" Value="#22FFFFFF"/>
+</Trigger>
+</Style.Triggers>
+</Style>
+</Border.Style>
+<Grid Height="26">
+<Grid.ColumnDefinitions>
+<ColumnDefinition Width="*"/>
+<ColumnDefinition Width="Auto"/>
+</Grid.ColumnDefinitions>
+<Button Grid.Column="0"
+Background="Transparent"
+BorderThickness="0"
+Cursor="Hand"
+Focusable="False"
+HorizontalContentAlignment="Stretch"
+VerticalContentAlignment="Center"
+Padding="6,0,2,0"
+Click="PlaylistItem_Click"
+ToolTip="{Binding Title}">
+<Button.Template>
+<ControlTemplate TargetType="Button">
+<Border Background="Transparent" Padding="{TemplateBinding Padding}">
+<ContentPresenter VerticalAlignment="Center"/>
+</Border>
+</ControlTemplate>
+</Button.Template>
+<Grid>
+<Grid.ColumnDefinitions>
+<ColumnDefinition Width="Auto"/>
+<ColumnDefinition Width="*"/>
+</Grid.ColumnDefinitions>
+<Ellipse Width="5" Height="5"
+Margin="0,0,5,0"
+VerticalAlignment="Center"
+Fill="{DynamicResource AccentSecondaryBrush}">
+<Ellipse.Style>
+<Style TargetType="Ellipse">
+<Setter Property="Visibility" Value="Collapsed"/>
+<Style.Triggers>
+<DataTrigger Binding="{Binding IsCurrent}" Value="True">
+<Setter Property="Visibility" Value="Visible"/>
+</DataTrigger>
+</Style.Triggers>
+</Style>
+</Ellipse.Style>
+</Ellipse>
+<TextBlock Grid.Column="1"
+Text="{Binding Title}"
+FontSize="10"
+TextTrimming="CharacterEllipsis"
+VerticalAlignment="Center">
+<TextBlock.Style>
+<Style TargetType="TextBlock">
+<Setter Property="Foreground" Value="#CCFFFFFF"/>
+<Setter Property="FontWeight" Value="Normal"/>
+<Style.Triggers>
+<DataTrigger Binding="{Binding IsCurrent}" Value="True">
+<Setter Property="Foreground" Value="White"/>
+<Setter Property="FontWeight" Value="SemiBold"/>
+</DataTrigger>
+</Style.Triggers>
+</Style>
+</TextBlock.Style>
+</TextBlock>
+</Grid>
+</Button>
+<Button Grid.Column="1"
+Style="{StaticResource IconPillButton}"
+Padding="5,3"
+Margin="0,0,2,0"
+VerticalAlignment="Center"
+Click="BtnRemovePlaylistItem_Click"
+ToolTip="Remove from playlist">
+<Path Data="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"
+Fill="#88FFFFFF"
+Width="8.5" Height="8.5"
+Stretch="Uniform"/>
+</Button>
+</Grid>
+</Border>
+</DataTemplate>
+</ItemsControl.ItemTemplate>
+</ItemsControl>
+</ScrollViewer>
+</Grid>
+</Grid>
 </Border>
 </Grid>
 <Grid x:Name="ControlCenterTabView" Grid.Row="1" Margin="20,6,20,16" Height="296" VerticalAlignment="Top" Visibility="Collapsed">

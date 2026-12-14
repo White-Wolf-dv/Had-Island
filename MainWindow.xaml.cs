@@ -16,6 +16,8 @@ public partial class MainWindow : Window
 {
 private const string PlayIconData = "M8,5.14V19.14L19,12.14L8,5.14Z";
 private const string PauseIconData = "M14,19H18V5H14M6,19H10V5H6V19Z";
+private const string LoopIconData = "M17,17H7V14L3,18L7,22V19H19V13H17M7,7H17V10L21,6L17,2V5H5V11H7V7Z";
+private const string LoopOneIconData = "M13,15V9H12L10,10V11H11.5V15M17,17H7V14L3,18L7,22V19H19V13H17M7,7H17V10L21,6L17,2V5H5V11H7V7Z";
 private const string VolumeIconData = "M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.84 14,18.7V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23M16.5,12C16.5,10.23 15.5,8.71 14,7.97V16C15.5,15.29 16.5,13.76 16.5,12M3,9V15H7L12,20V4L7,9H3Z";
 private const string MuteIconData = "M12,4L9.91,6.09L12,8.18M4.27,3L3,4.27L7.73,9H3V15H7L12,20V13.27L16.25,17.53C15.58,18.04 14.83,18.46 14,18.7V20.77C15.38,20.45 16.63,19.82 17.68,18.96L19.73,21L21,19.73L12,10.73M19,12C19,12.94 18.8,13.82 18.46,14.64L19.97,16.15C20.62,14.91 21,13.5 21,12C21,7.72 18,4.14 14,3.23V5.29C16.89,6.15 19,8.83 19,12M16.5,12C16.5,10.23 15.5,8.71 14,7.97V10.18L16.45,12.63C16.5,12.43 16.5,12.21 16.5,12Z";
 private const string BrightnessIconData = "M12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6A6,6 0 0,1 18,12A6,6 0 0,1 12,18M20,15.31L23.31,12L20,8.69V4H15.31L12,0.69L8.69,4H4V8.69L0.69,12L4,15.31V20H8.69L12,23.31L15.31,20H20V15.31Z";
@@ -227,6 +229,11 @@ _localPlayer.MediaChanged += info => Dispatcher.InvokeAsync(() =>
 if (_useLocalPlayer)
 ApplyMediaInfo(info);
 });
+if (Enum.TryParse<MusicLoopMode>(_settingsService.Current.MusicLoopMode, ignoreCase: true, out var savedLoop))
+    _localPlayer.LoopMode = savedLoop;
+UpdateLoopButtonUi();
+_localPlayer.PlaylistChanged += () => Dispatcher.InvokeAsync(RefreshPlaylistUi);
+RefreshPlaylistUi();
 _mediaService.MediaChanged += info => Dispatcher.InvokeAsync(() =>
 {
 if (!_useLocalPlayer)
@@ -310,331 +317,289 @@ TransitionTo(ShouldShowCompact ? NotchState.Compact : NotchState.Closed);
 }
 private void ConfigureGeometrySprings(double stiffness, double damping)
 {
-    _springW.Configure(stiffness, damping);
-    _springH.Configure(stiffness, damping);
-    _springTopR.Configure(stiffness, damping);
-    _springBotR.Configure(stiffness, damping);
+_springW.Configure(stiffness, damping);
+_springH.Configure(stiffness, damping);
+_springTopR.Configure(stiffness, damping);
+_springBotR.Configure(stiffness, damping);
 }
-
 private void TransitionTo(NotchState next)
 {
-    if (_gamingModeEnabled && next != NotchState.Closed)
-        return;
-    if (_updateService.IsDownloading && next != NotchState.UpdateBanner && next != NotchState.Closed)
-        return;
-
-    NotchState prev = _state;
-    _state = next;
-
-    switch (next)
-    {
-        case NotchState.Closed:
-            HideWifiPasswordPrompt();
-            CloseAppPicker(updateHeight: false);
-
-            // Smooth, non-bouncy tuck-in while content dissolves ahead of the shell
-            ConfigureGeometrySprings(245, 29.0);
-            _springExpandedAlpha.Configure(760, 54.0);
-            _springCompactAlpha.Configure(520, 44.0);
-            _springHudAlpha.Configure(560, 46.0);
-            _springBannerAlpha.Configure(560, 46.0);
-
-            _springW.Target = _settingsService.Current.ClosedWidth;
-            _springH.Target = _settingsService.Current.ClosedHeight;
-            _springTopR.Target = 9;
-            _springBotR.Target = 13;
-            _springCompactAlpha.Target = 0;
-            _springExpandedAlpha.Target = 0;
-            _springHudAlpha.Target = 0;
-            _springBannerAlpha.Target = 0;
-            _springUpdateAlpha.Configure(560, 46.0);
-            _springUpdateAlpha.Target = 0;
-            ExpandedLayer.IsHitTestVisible = false;
-            NotificationBannerLayer.IsHitTestVisible = false;
-            UpdateBannerLayer.IsHitTestVisible = false;
-            break;
-
-        case NotchState.Compact:
-            HideWifiPasswordPrompt();
-            CloseAppPicker(updateHeight: false);
-
-            bool collapsingToCompact = prev is NotchState.Expanded or NotchState.NotificationBanner or NotchState.TransientHud;
-            if (collapsingToCompact)
-            {
-                ConfigureGeometrySprings(250, 29.0);
-                _springExpandedAlpha.Configure(760, 54.0);
-                _springHudAlpha.Configure(560, 46.0);
-                _springBannerAlpha.Configure(560, 46.0);
-                _springCompactAlpha.Configure(185, 27.0); // Gently fades in after expanded icons clear
-            }
-            else
-            {
-                ConfigureGeometrySprings(285, 25.5);
-                _springCompactAlpha.Configure(260, 28.0);
-            }
-
-            _springW.Target = _focusRunning && IsAnyMediaPlaying ? 336 : 300;
-            _springH.Target = 34;
-            _springTopR.Target = 10;
-            _springBotR.Target = 15;
-            _springCompactAlpha.Target = 1;
-            _springExpandedAlpha.Target = 0;
-            _springHudAlpha.Target = 0;
-            _springBannerAlpha.Target = 0;
-            _springUpdateAlpha.Configure(560, 46.0);
-            _springUpdateAlpha.Target = 0;
-            ExpandedLayer.IsHitTestVisible = false;
-            NotificationBannerLayer.IsHitTestVisible = false;
-            UpdateBannerLayer.IsHitTestVisible = false;
-            break;
-
-        case NotchState.TransientHud:
-            ConfigureGeometrySprings(290, 26.0);
-            _springHudAlpha.Configure(260, 28.0);
-            _springCompactAlpha.Configure(620, 48.0);
-            _springExpandedAlpha.Configure(720, 52.0);
-            _springBannerAlpha.Configure(620, 48.0);
-
-            _springW.Target = 324;
-            _springH.Target = 44;
-            _springTopR.Target = 12;
-            _springBotR.Target = 18;
-            _springCompactAlpha.Target = 0;
-            _springExpandedAlpha.Target = 0;
-            _springHudAlpha.Target = 1;
-            _springBannerAlpha.Target = 0;
-            _springUpdateAlpha.Configure(620, 48.0);
-            _springUpdateAlpha.Target = 0;
-            ExpandedLayer.IsHitTestVisible = false;
-            NotificationBannerLayer.IsHitTestVisible = false;
-            UpdateBannerLayer.IsHitTestVisible = false;
-            break;
-
-        case NotchState.NotificationBanner:
-            ConfigureGeometrySprings(285, 25.5);
-            _springBannerAlpha.Configure(250, 28.0);
-            _springCompactAlpha.Configure(620, 48.0);
-            _springExpandedAlpha.Configure(720, 52.0);
-            _springHudAlpha.Configure(620, 48.0);
-
-            _springW.Target = 398;
-            _springH.Target = 74;
-            _springTopR.Target = 15;
-            _springBotR.Target = 24;
-            _springCompactAlpha.Target = 0;
-            _springExpandedAlpha.Target = 0;
-            _springHudAlpha.Target = 0;
-            _springBannerAlpha.Target = 1;
-            _springUpdateAlpha.Configure(620, 48.0);
-            _springUpdateAlpha.Target = 0;
-            ExpandedLayer.IsHitTestVisible = false;
-            NotificationBannerLayer.IsHitTestVisible = true;
-            UpdateBannerLayer.IsHitTestVisible = false;
-            break;
-
-        case NotchState.UpdateBanner:
-            ConfigureGeometrySprings(285, 25.5);
-            _springUpdateAlpha.Configure(250, 28.0);
-            _springCompactAlpha.Configure(620, 48.0);
-            _springExpandedAlpha.Configure(720, 52.0);
-            _springHudAlpha.Configure(620, 48.0);
-            _springBannerAlpha.Configure(620, 48.0);
-
-            _springW.Target = 456;
-            _springH.Target = 88;
-            _springTopR.Target = 16;
-            _springBotR.Target = 26;
-            _springCompactAlpha.Target = 0;
-            _springExpandedAlpha.Target = 0;
-            _springHudAlpha.Target = 0;
-            _springBannerAlpha.Target = 0;
-            _springUpdateAlpha.Target = 1;
-            ExpandedLayer.IsHitTestVisible = false;
-            NotificationBannerLayer.IsHitTestVisible = false;
-            UpdateBannerLayer.IsHitTestVisible = true;
-            break;
-
-        case NotchState.Expanded:
-            // Organic Apple-like spring pop with subtle follow-through on content
-            ConfigureGeometrySprings(285, 25.5);
-            _springExpandedAlpha.Configure(235, 28.5);
-            _springCompactAlpha.Configure(650, 50.0);
-            _springHudAlpha.Configure(650, 50.0);
-            _springBannerAlpha.Configure(650, 50.0);
-
-            _springW.Target = 604;
-            _springH.Target = GetExpandedTargetHeight();
-            _springTopR.Target = _settingsService.Current.UseLiquidGlass ? 18 : 20;
-            _springBotR.Target = _settingsService.Current.UseLiquidGlass ? 24 : 28;
-            if (_settingsService.Current.UseLiquidGlass && !_backdropService.HasBackdrop)
-                _ = RefreshDesktopSnapshotAsync();
-            _springCompactAlpha.Target = 0;
-            _springExpandedAlpha.Target = 1;
-            _springHudAlpha.Target = 0;
-            _springBannerAlpha.Target = 0;
-            _springUpdateAlpha.Configure(650, 50.0);
-            _springUpdateAlpha.Target = 0;
-            ExpandedLayer.IsHitTestVisible = true;
-            NotificationBannerLayer.IsHitTestVisible = false;
-            UpdateBannerLayer.IsHitTestVisible = false;
-            break;
-    }
-
-    EnsureRenderLoopActive();
+if (_gamingModeEnabled && next != NotchState.Closed)
+return;
+if (_updateService.IsDownloading && next != NotchState.UpdateBanner && next != NotchState.Closed)
+return;
+NotchState prev = _state;
+_state = next;
+switch (next)
+{
+case NotchState.Closed:
+HideWifiPasswordPrompt();
+CloseAppPicker(updateHeight: false);
+ConfigureGeometrySprings(245, 29.0);
+_springExpandedAlpha.Configure(760, 54.0);
+_springCompactAlpha.Configure(520, 44.0);
+_springHudAlpha.Configure(560, 46.0);
+_springBannerAlpha.Configure(560, 46.0);
+_springW.Target = _settingsService.Current.ClosedWidth;
+_springH.Target = _settingsService.Current.ClosedHeight;
+_springTopR.Target = 9;
+_springBotR.Target = 13;
+_springCompactAlpha.Target = 0;
+_springExpandedAlpha.Target = 0;
+_springHudAlpha.Target = 0;
+_springBannerAlpha.Target = 0;
+_springUpdateAlpha.Configure(560, 46.0);
+_springUpdateAlpha.Target = 0;
+ExpandedLayer.IsHitTestVisible = false;
+NotificationBannerLayer.IsHitTestVisible = false;
+UpdateBannerLayer.IsHitTestVisible = false;
+break;
+case NotchState.Compact:
+HideWifiPasswordPrompt();
+CloseAppPicker(updateHeight: false);
+bool collapsingToCompact = prev is NotchState.Expanded or NotchState.NotificationBanner or NotchState.TransientHud;
+if (collapsingToCompact)
+{
+ConfigureGeometrySprings(250, 29.0);
+_springExpandedAlpha.Configure(760, 54.0);
+_springHudAlpha.Configure(560, 46.0);
+_springBannerAlpha.Configure(560, 46.0);
+_springCompactAlpha.Configure(185, 27.0); // Gently fades in after expanded icons clear
 }
-
+else
+{
+ConfigureGeometrySprings(285, 25.5);
+_springCompactAlpha.Configure(260, 28.0);
+}
+_springW.Target = _focusRunning && IsAnyMediaPlaying ? 336 : 300;
+_springH.Target = 34;
+_springTopR.Target = 10;
+_springBotR.Target = 15;
+_springCompactAlpha.Target = 1;
+_springExpandedAlpha.Target = 0;
+_springHudAlpha.Target = 0;
+_springBannerAlpha.Target = 0;
+_springUpdateAlpha.Configure(560, 46.0);
+_springUpdateAlpha.Target = 0;
+ExpandedLayer.IsHitTestVisible = false;
+NotificationBannerLayer.IsHitTestVisible = false;
+UpdateBannerLayer.IsHitTestVisible = false;
+break;
+case NotchState.TransientHud:
+ConfigureGeometrySprings(290, 26.0);
+_springHudAlpha.Configure(260, 28.0);
+_springCompactAlpha.Configure(620, 48.0);
+_springExpandedAlpha.Configure(720, 52.0);
+_springBannerAlpha.Configure(620, 48.0);
+_springW.Target = 324;
+_springH.Target = 44;
+_springTopR.Target = 12;
+_springBotR.Target = 18;
+_springCompactAlpha.Target = 0;
+_springExpandedAlpha.Target = 0;
+_springHudAlpha.Target = 1;
+_springBannerAlpha.Target = 0;
+_springUpdateAlpha.Configure(620, 48.0);
+_springUpdateAlpha.Target = 0;
+ExpandedLayer.IsHitTestVisible = false;
+NotificationBannerLayer.IsHitTestVisible = false;
+UpdateBannerLayer.IsHitTestVisible = false;
+break;
+case NotchState.NotificationBanner:
+ConfigureGeometrySprings(285, 25.5);
+_springBannerAlpha.Configure(250, 28.0);
+_springCompactAlpha.Configure(620, 48.0);
+_springExpandedAlpha.Configure(720, 52.0);
+_springHudAlpha.Configure(620, 48.0);
+_springW.Target = 398;
+_springH.Target = 74;
+_springTopR.Target = 15;
+_springBotR.Target = 24;
+_springCompactAlpha.Target = 0;
+_springExpandedAlpha.Target = 0;
+_springHudAlpha.Target = 0;
+_springBannerAlpha.Target = 1;
+_springUpdateAlpha.Configure(620, 48.0);
+_springUpdateAlpha.Target = 0;
+ExpandedLayer.IsHitTestVisible = false;
+NotificationBannerLayer.IsHitTestVisible = true;
+UpdateBannerLayer.IsHitTestVisible = false;
+break;
+case NotchState.UpdateBanner:
+ConfigureGeometrySprings(285, 25.5);
+_springUpdateAlpha.Configure(250, 28.0);
+_springCompactAlpha.Configure(620, 48.0);
+_springExpandedAlpha.Configure(720, 52.0);
+_springHudAlpha.Configure(620, 48.0);
+_springBannerAlpha.Configure(620, 48.0);
+_springW.Target = 456;
+_springH.Target = 88;
+_springTopR.Target = 16;
+_springBotR.Target = 26;
+_springCompactAlpha.Target = 0;
+_springExpandedAlpha.Target = 0;
+_springHudAlpha.Target = 0;
+_springBannerAlpha.Target = 0;
+_springUpdateAlpha.Target = 1;
+ExpandedLayer.IsHitTestVisible = false;
+NotificationBannerLayer.IsHitTestVisible = false;
+UpdateBannerLayer.IsHitTestVisible = true;
+break;
+case NotchState.Expanded:
+ConfigureGeometrySprings(285, 25.5);
+_springExpandedAlpha.Configure(235, 28.5);
+_springCompactAlpha.Configure(650, 50.0);
+_springHudAlpha.Configure(650, 50.0);
+_springBannerAlpha.Configure(650, 50.0);
+_springW.Target = 604;
+_springH.Target = GetExpandedTargetHeight();
+_springTopR.Target = _settingsService.Current.UseLiquidGlass ? 18 : 20;
+_springBotR.Target = _settingsService.Current.UseLiquidGlass ? 24 : 28;
+if (_settingsService.Current.UseLiquidGlass && !_backdropService.HasBackdrop)
+_ = RefreshDesktopSnapshotAsync();
+_springCompactAlpha.Target = 0;
+_springExpandedAlpha.Target = 1;
+_springHudAlpha.Target = 0;
+_springBannerAlpha.Target = 0;
+_springUpdateAlpha.Configure(650, 50.0);
+_springUpdateAlpha.Target = 0;
+ExpandedLayer.IsHitTestVisible = true;
+NotificationBannerLayer.IsHitTestVisible = false;
+UpdateBannerLayer.IsHitTestVisible = false;
+break;
+}
+EnsureRenderLoopActive();
+}
 private void EnsureRenderLoopActive()
 {
-    if (_renderHooked) return;
-    _lastFrameTime = _clock.Elapsed.TotalSeconds;
-    CompositionTarget.Rendering += OnRenderFrame;
-    _renderHooked = true;
+if (_renderHooked) return;
+_lastFrameTime = _clock.Elapsed.TotalSeconds;
+CompositionTarget.Rendering += OnRenderFrame;
+_renderHooked = true;
 }
-
 private void UnhookRenderLoop()
 {
-    if (!_renderHooked) return;
-    CompositionTarget.Rendering -= OnRenderFrame;
-    _renderHooked = false;
+if (!_renderHooked) return;
+CompositionTarget.Rendering -= OnRenderFrame;
+_renderHooked = false;
 }
-
 private void OnRenderFrame(object? sender, EventArgs e)
 {
-    double now = _clock.Elapsed.TotalSeconds;
-    double dt = Math.Max(0.001, now - _lastFrameTime);
-    _lastFrameTime = now;
-
-    _springW.Step(dt);
-    _springH.Step(dt);
-    _springTopR.Step(dt);
-    _springBotR.Step(dt);
-    _springCompactAlpha.Step(dt);
-    _springExpandedAlpha.Step(dt);
-    _springHudAlpha.Step(dt);
-    _springBannerAlpha.Step(dt);
-    _springUpdateAlpha.Step(dt);
-    _springGlassAlpha.Step(dt);
-
-    bool allSettled =
-        _springW.IsSettled &&
-        _springH.IsSettled &&
-        _springTopR.IsSettled &&
-        _springBotR.IsSettled &&
-        _springCompactAlpha.IsSettled &&
-        _springExpandedAlpha.IsSettled &&
-        _springHudAlpha.IsSettled &&
-        _springBannerAlpha.IsSettled &&
-        _springUpdateAlpha.IsSettled &&
-        _springGlassAlpha.IsSettled;
-
-    UpdateNotchVisuals(forceGlassPass: allSettled);
-
-    bool needsVisualizer = _state == NotchState.Compact
-        && IsAnyMediaPlaying
-        && _settingsService.Current.ShowAudioVisualizer;
-    if (needsVisualizer) UpdateVisualizerBars();
-
-    if (allSettled && !needsVisualizer)
-        UnhookRenderLoop();
+double now = _clock.Elapsed.TotalSeconds;
+double dt = Math.Max(0.001, now - _lastFrameTime);
+_lastFrameTime = now;
+_springW.Step(dt);
+_springH.Step(dt);
+_springTopR.Step(dt);
+_springBotR.Step(dt);
+_springCompactAlpha.Step(dt);
+_springExpandedAlpha.Step(dt);
+_springHudAlpha.Step(dt);
+_springBannerAlpha.Step(dt);
+_springUpdateAlpha.Step(dt);
+_springGlassAlpha.Step(dt);
+bool allSettled =
+_springW.IsSettled &&
+_springH.IsSettled &&
+_springTopR.IsSettled &&
+_springBotR.IsSettled &&
+_springCompactAlpha.IsSettled &&
+_springExpandedAlpha.IsSettled &&
+_springHudAlpha.IsSettled &&
+_springBannerAlpha.IsSettled &&
+_springUpdateAlpha.IsSettled &&
+_springGlassAlpha.IsSettled;
+UpdateNotchVisuals(forceGlassPass: allSettled);
+bool needsVisualizer = _state == NotchState.Compact
+&& IsAnyMediaPlaying
+&& _settingsService.Current.ShowAudioVisualizer;
+if (needsVisualizer) UpdateVisualizerBars();
+if (allSettled && !needsVisualizer)
+UnhookRenderLoop();
 }
-
 private void UpdateNotchVisuals(bool forceGlassPass = false)
 {
-    double hostWidth = WindowRootGrid.ActualWidth > 0 ? WindowRootGrid.ActualWidth : Width;
-    double offsetX = Math.Max(0, (hostWidth - _springW.Value) / 2.0);
-
-    // Single shared geometry guarantees pixel-perfect sync across fill, rim, glass, and content clip
-    var geometry = NotchGeometryBuilder.Build(
-        _springW.Value,
-        _springH.Value,
-        _springTopR.Value,
-        _springBotR.Value,
-        offsetX);
-
-    NotchPath.Data = geometry;
-    ContentClipHost.Clip = geometry;
-
-    double glassAlpha = Math.Clamp(_springGlassAlpha.Value, 0, 1);
-    bool allowBackdrop = !BackdropBlurService.IsReducedTransparencyEnabled();
-    if (glassAlpha > 0.005)
-    {
-        NotchGlassRimPath.Data = geometry;
-        GlassBackdropHost.Clip = geometry;
-        if (allowBackdrop && _backdropService.HasBackdrop && !_gamingModeEnabled && Visibility == Visibility.Visible)
-        {
-            double now = _clock.Elapsed.TotalSeconds;
-            if (forceGlassPass || (now - _lastGlassRenderTime) >= 0.015)
-                RenderLiquidGlassOpticalPass();
-        }
-    }
-
-    GlassBackdropHost.Opacity = (allowBackdrop && _backdropService.HasBackdrop) ? glassAlpha : 0;
-    NotchGlassRimPath.Opacity = glassAlpha;
-
-    double compAlpha = Math.Clamp(_springCompactAlpha.Value, 0, 1);
-    double expAlpha = Math.Clamp(_springExpandedAlpha.Value, 0, 1);
-    double hudAlpha = Math.Clamp(_springHudAlpha.Value, 0, 1);
-    double bannerAlpha = Math.Clamp(_springBannerAlpha.Value, 0, 1);
-    double updateAlpha = Math.Clamp(_springUpdateAlpha.Value, 0, 1);
-
-    // Prevent Compact icons from overlapping Expanded icons during collapse
-    double effectiveCompAlpha = Math.Clamp(compAlpha * (1.0 - expAlpha * 1.8), 0, 1);
-
-    CompactLayer.Visibility = effectiveCompAlpha > 0.004 ? Visibility.Visible : Visibility.Hidden;
-    if (CompactLayer.Visibility == Visibility.Visible)
-    {
-        CompactLayer.Opacity = effectiveCompAlpha;
-        double maxCompactW = _focusRunning && IsAnyMediaPlaying ? 336.0 : 300.0;
-        CompactLayer.Width = Math.Clamp(_springW.Value, 220.0, maxCompactW);
-        CompactScale.CenterX = CompactLayer.Width * 0.5;
-        double cScale = 0.94 + (0.06 * effectiveCompAlpha);
-        CompactScale.ScaleX = cScale;
-        CompactScale.ScaleY = cScale;
-        CompactTranslate.Y = -3.0 * (1.0 - effectiveCompAlpha);
-    }
-
-    HudLayer.Visibility = hudAlpha > 0.004 ? Visibility.Visible : Visibility.Hidden;
-    if (HudLayer.Visibility == Visibility.Visible)
-    {
-        HudLayer.Opacity = hudAlpha;
-        double hScale = 0.94 + (0.06 * hudAlpha);
-        HudScale.ScaleX = hScale;
-        HudScale.ScaleY = hScale;
-        HudTranslate.Y = -4.0 * (1.0 - hudAlpha);
-    }
-
-    NotificationBannerLayer.Visibility = bannerAlpha > 0.004 ? Visibility.Visible : Visibility.Hidden;
-    if (NotificationBannerLayer.Visibility == Visibility.Visible)
-    {
-        NotificationBannerLayer.Opacity = bannerAlpha;
-        double bScale = 0.94 + (0.06 * bannerAlpha);
-        BannerScale.ScaleX = bScale;
-        BannerScale.ScaleY = bScale;
-        BannerTranslate.Y = -6.0 * (1.0 - bannerAlpha);
-    }
-
-    ExpandedLayer.Visibility = expAlpha > 0.004 ? Visibility.Visible : Visibility.Hidden;
-    if (ExpandedLayer.Visibility == Visibility.Visible)
-    {
-        ExpandedLayer.Opacity = expAlpha;
-        double scale = 0.94 + (0.06 * expAlpha);
-        ExpandedScale.ScaleX = scale;
-        ExpandedScale.ScaleY = scale;
-        ExpandedTranslate.Y = -10.0 * (1.0 - expAlpha);
-    }
-
-    UpdateBannerLayer.Visibility = updateAlpha > 0.004 ? Visibility.Visible : Visibility.Hidden;
-    if (UpdateBannerLayer.Visibility == Visibility.Visible)
-    {
-        UpdateBannerLayer.Opacity = updateAlpha;
-        double uScale = 0.94 + (0.06 * updateAlpha);
-        UpdateScale.ScaleX = uScale;
-        UpdateScale.ScaleY = uScale;
-        UpdateTranslate.Y = -6.0 * (1.0 - updateAlpha);
-    }
-
-    double maxOverlay = Math.Max(Math.Max(expAlpha, hudAlpha), Math.Max(bannerAlpha, updateAlpha));
-    CameraDot.Opacity = Math.Clamp(1.0 - maxOverlay * 1.8, 0, 0.85);
+double hostWidth = WindowRootGrid.ActualWidth > 0 ? WindowRootGrid.ActualWidth : Width;
+double offsetX = Math.Max(0, (hostWidth - _springW.Value) / 2.0);
+var geometry = NotchGeometryBuilder.Build(
+_springW.Value,
+_springH.Value,
+_springTopR.Value,
+_springBotR.Value,
+offsetX);
+NotchPath.Data = geometry;
+ContentClipHost.Clip = geometry;
+double glassAlpha = Math.Clamp(_springGlassAlpha.Value, 0, 1);
+bool allowBackdrop = !BackdropBlurService.IsReducedTransparencyEnabled();
+if (glassAlpha > 0.005)
+{
+NotchGlassRimPath.Data = geometry;
+GlassBackdropHost.Clip = geometry;
+if (allowBackdrop && _backdropService.HasBackdrop && !_gamingModeEnabled && Visibility == Visibility.Visible)
+{
+double now = _clock.Elapsed.TotalSeconds;
+if (forceGlassPass || (now - _lastGlassRenderTime) >= 0.015)
+RenderLiquidGlassOpticalPass();
+}
+}
+GlassBackdropHost.Opacity = (allowBackdrop && _backdropService.HasBackdrop) ? glassAlpha : 0;
+NotchGlassRimPath.Opacity = glassAlpha;
+double compAlpha = Math.Clamp(_springCompactAlpha.Value, 0, 1);
+double expAlpha = Math.Clamp(_springExpandedAlpha.Value, 0, 1);
+double hudAlpha = Math.Clamp(_springHudAlpha.Value, 0, 1);
+double bannerAlpha = Math.Clamp(_springBannerAlpha.Value, 0, 1);
+double updateAlpha = Math.Clamp(_springUpdateAlpha.Value, 0, 1);
+double effectiveCompAlpha = Math.Clamp(compAlpha * (1.0 - expAlpha * 1.8), 0, 1);
+CompactLayer.Visibility = effectiveCompAlpha > 0.004 ? Visibility.Visible : Visibility.Hidden;
+if (CompactLayer.Visibility == Visibility.Visible)
+{
+CompactLayer.Opacity = effectiveCompAlpha;
+double maxCompactW = _focusRunning && IsAnyMediaPlaying ? 336.0 : 300.0;
+CompactLayer.Width = Math.Clamp(_springW.Value, 220.0, maxCompactW);
+CompactScale.CenterX = CompactLayer.Width * 0.5;
+double cScale = 0.94 + (0.06 * effectiveCompAlpha);
+CompactScale.ScaleX = cScale;
+CompactScale.ScaleY = cScale;
+CompactTranslate.Y = -3.0 * (1.0 - effectiveCompAlpha);
+}
+HudLayer.Visibility = hudAlpha > 0.004 ? Visibility.Visible : Visibility.Hidden;
+if (HudLayer.Visibility == Visibility.Visible)
+{
+HudLayer.Opacity = hudAlpha;
+double hScale = 0.94 + (0.06 * hudAlpha);
+HudScale.ScaleX = hScale;
+HudScale.ScaleY = hScale;
+HudTranslate.Y = -4.0 * (1.0 - hudAlpha);
+}
+NotificationBannerLayer.Visibility = bannerAlpha > 0.004 ? Visibility.Visible : Visibility.Hidden;
+if (NotificationBannerLayer.Visibility == Visibility.Visible)
+{
+NotificationBannerLayer.Opacity = bannerAlpha;
+double bScale = 0.94 + (0.06 * bannerAlpha);
+BannerScale.ScaleX = bScale;
+BannerScale.ScaleY = bScale;
+BannerTranslate.Y = -6.0 * (1.0 - bannerAlpha);
+}
+ExpandedLayer.Visibility = expAlpha > 0.004 ? Visibility.Visible : Visibility.Hidden;
+if (ExpandedLayer.Visibility == Visibility.Visible)
+{
+ExpandedLayer.Opacity = expAlpha;
+double scale = 0.94 + (0.06 * expAlpha);
+ExpandedScale.ScaleX = scale;
+ExpandedScale.ScaleY = scale;
+ExpandedTranslate.Y = -10.0 * (1.0 - expAlpha);
+}
+UpdateBannerLayer.Visibility = updateAlpha > 0.004 ? Visibility.Visible : Visibility.Hidden;
+if (UpdateBannerLayer.Visibility == Visibility.Visible)
+{
+UpdateBannerLayer.Opacity = updateAlpha;
+double uScale = 0.94 + (0.06 * updateAlpha);
+UpdateScale.ScaleX = uScale;
+UpdateScale.ScaleY = uScale;
+UpdateTranslate.Y = -6.0 * (1.0 - updateAlpha);
+}
+double maxOverlay = Math.Max(Math.Max(expAlpha, hudAlpha), Math.Max(bannerAlpha, updateAlpha));
+CameraDot.Opacity = Math.Clamp(1.0 - maxOverlay * 1.8, 0, 0.85);
 }
 private void UpdateVisualizerBars()
 {
@@ -1170,7 +1135,7 @@ var (pos, dur) = _useLocalPlayer
 : _mediaService.GetLiveTimeline();
 TrackElapsedText.Text = FormatTime(pos);
 TrackDurationText.Text = FormatTime(dur);
-double trackWidth = MediaProgressTrack.ActualWidth > 10 ? MediaProgressTrack.ActualWidth : 244.0;
+double trackWidth = MediaProgressTrack.ActualWidth > 10 ? MediaProgressTrack.ActualWidth : 228.0;
 if (dur.TotalSeconds > 0.1)
 {
 double ratio = Math.Clamp(pos.TotalSeconds / dur.TotalSeconds, 0, 1);
@@ -1355,19 +1320,19 @@ _hoverOpenTimer.Start();
 }
 private void NotchRoot_MouseMove(object sender, MouseEventArgs e)
 {
-    if (_gamingModeEnabled || !_settingsService.Current.UseLiquidGlass) return;
-    double hostWidth = WindowRootGrid.ActualWidth > 0 ? WindowRootGrid.ActualWidth : Width;
-    double w = Math.Max(60, _springW.Value);
-    double h = Math.Max(20, _springH.Value);
-    double offsetX = Math.Max(0, (hostWidth - w) / 2.0);
-    Point pos = e.GetPosition(NotchRoot);
-    _cursorNormX = Math.Clamp((pos.X - offsetX) / w, 0.04, 0.96);
-    _cursorNormY = Math.Clamp(pos.Y / h, 0.04, 0.96);
-    double now = _clock.Elapsed.TotalSeconds;
-    if (_backdropService.HasBackdrop && (now - _lastGlassRenderTime) >= 0.016)
-    {
-        RenderLiquidGlassOpticalPass();
-    }
+if (_gamingModeEnabled || !_settingsService.Current.UseLiquidGlass) return;
+double hostWidth = WindowRootGrid.ActualWidth > 0 ? WindowRootGrid.ActualWidth : Width;
+double w = Math.Max(60, _springW.Value);
+double h = Math.Max(20, _springH.Value);
+double offsetX = Math.Max(0, (hostWidth - w) / 2.0);
+Point pos = e.GetPosition(NotchRoot);
+_cursorNormX = Math.Clamp((pos.X - offsetX) / w, 0.04, 0.96);
+_cursorNormY = Math.Clamp(pos.Y / h, 0.04, 0.96);
+double now = _clock.Elapsed.TotalSeconds;
+if (_backdropService.HasBackdrop && (now - _lastGlassRenderTime) >= 0.016)
+{
+RenderLiquidGlassOpticalPass();
+}
 }
 private void NotchRoot_MouseLeave(object sender, MouseEventArgs e)
 {
@@ -1400,6 +1365,8 @@ TransitionTo(NotchState.Expanded);
 }
 private void NotchRoot_MouseWheel(object sender, MouseWheelEventArgs e)
 {
+if (_state == NotchState.Expanded && _activeTab == ExpandedTab.Media && PlaylistScrollViewer.IsMouseOver)
+return;
 if (_state == NotchState.Expanded && (_activeTab == ExpandedTab.Notifications || _activeTab == ExpandedTab.ControlCenter || _activeTab == ExpandedTab.Apps))
 return;
 float delta = e.Delta > 0 ? 0.04f : -0.04f;
@@ -1510,39 +1477,34 @@ _ = _notificationService.SyncNotificationsAsync();
 }
 if (_state == NotchState.Expanded)
 {
-    ConfigureGeometrySprings(275, 27.5);
-    _springH.Target = GetExpandedTargetHeight();
-    EnsureRenderLoopActive();
-
-    UIElement activeView = tab switch
-    {
-        ExpandedTab.ControlCenter => ControlCenterTabView,
-        ExpandedTab.Apps => AppsTabView,
-        ExpandedTab.Notifications => NotificationsTabView,
-        ExpandedTab.Shelf => ShelfTabView,
-        ExpandedTab.Timer => TimerTabView,
-        ExpandedTab.Settings => SettingsTabView,
-        _ => MediaTabView
-    };
-    AnimatePanelEntrance(activeView);
+ConfigureGeometrySprings(275, 27.5);
+_springH.Target = GetExpandedTargetHeight();
+EnsureRenderLoopActive();
+UIElement activeView = tab switch
+{
+ExpandedTab.ControlCenter => ControlCenterTabView,
+ExpandedTab.Apps => AppsTabView,
+ExpandedTab.Notifications => NotificationsTabView,
+ExpandedTab.Shelf => ShelfTabView,
+ExpandedTab.Timer => TimerTabView,
+ExpandedTab.Settings => SettingsTabView,
+_ => MediaTabView
+};
+AnimatePanelEntrance(activeView);
 }
 }
-
 private static void AnimatePanelEntrance(UIElement panel)
 {
-    if (panel.RenderTransform is not TranslateTransform translate)
-    {
-        translate = new TranslateTransform();
-        panel.RenderTransform = translate;
-    }
-
-    var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-    var duration = TimeSpan.FromMilliseconds(175);
-
-    panel.BeginAnimation(OpacityProperty, new DoubleAnimation(0.0, 1.0, duration) { EasingFunction = ease }, HandoffBehavior.SnapshotAndReplace);
-    translate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(6.0, 0.0, duration) { EasingFunction = ease }, HandoffBehavior.SnapshotAndReplace);
+if (panel.RenderTransform is not TranslateTransform translate)
+{
+translate = new TranslateTransform();
+panel.RenderTransform = translate;
 }
-
+var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+var duration = TimeSpan.FromMilliseconds(175);
+panel.BeginAnimation(OpacityProperty, new DoubleAnimation(0.0, 1.0, duration) { EasingFunction = ease }, HandoffBehavior.SnapshotAndReplace);
+translate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(6.0, 0.0, duration) { EasingFunction = ease }, HandoffBehavior.SnapshotAndReplace);
+}
 private void HighlightTab(Button btn, bool active)
 {
 btn.Background = active ? new SolidColorBrush(Color.FromArgb(56, _accentPrimary.R, _accentPrimary.G, _accentPrimary.B)) : Brushes.Transparent;
@@ -1555,7 +1517,6 @@ private void TabBtnNotif_Click(object sender, RoutedEventArgs e) => SelectTab(Ex
 private void TabBtnShelf_Click(object sender, RoutedEventArgs e) => SelectTab(ExpandedTab.Shelf);
 private void TabBtnTimer_Click(object sender, RoutedEventArgs e) => SelectTab(ExpandedTab.Timer);
 private void TabBtnSettings_Click(object sender, RoutedEventArgs e) => SelectTab(ExpandedTab.Settings);
-private void QuickDropZone_Click(object sender, MouseButtonEventArgs e) => SelectTab(ExpandedTab.Shelf);
 private async void BtnPrev_Click(object sender, RoutedEventArgs e)
 {
 if (_useLocalPlayer) _localPlayer.PreviousTrack();
@@ -1581,6 +1542,67 @@ private async void BtnNext_Click(object sender, RoutedEventArgs e)
 {
 if (_useLocalPlayer) _localPlayer.NextTrack();
 else await _mediaService.NextTrackAsync();
+}
+private void BtnLoopMode_Click(object sender, RoutedEventArgs e)
+{
+    var mode = _localPlayer.CycleLoopMode();
+    _settingsService.Current.MusicLoopMode = mode.ToString();
+    _settingsService.Save();
+    UpdateLoopButtonUi();
+}
+private void UpdateLoopButtonUi()
+{
+    if (BtnLoopMode is null || LoopModeIcon is null) return;
+    switch (_localPlayer.LoopMode)
+    {
+        case MusicLoopMode.RepeatAll:
+            LoopModeIcon.Data = Geometry.Parse(LoopIconData);
+            LoopModeIcon.Fill = new SolidColorBrush(_accentSecondary);
+            BtnLoopMode.Background = new SolidColorBrush(Color.FromArgb(52, _accentPrimary.R, _accentPrimary.G, _accentPrimary.B));
+            BtnLoopMode.ToolTip = "Loop: Repeat Playlist (Click for Repeat One)";
+            break;
+        case MusicLoopMode.RepeatOne:
+            LoopModeIcon.Data = Geometry.Parse(LoopOneIconData);
+            LoopModeIcon.Fill = new SolidColorBrush(_accentSecondary);
+            BtnLoopMode.Background = new SolidColorBrush(Color.FromArgb(68, _accentPrimary.R, _accentPrimary.G, _accentPrimary.B));
+            BtnLoopMode.ToolTip = "Loop: Repeat Current Track (Click to turn Off)";
+            break;
+        default:
+            LoopModeIcon.Data = Geometry.Parse(LoopIconData);
+            LoopModeIcon.Fill = new SolidColorBrush(Color.FromArgb(130, 255, 255, 255));
+            BtnLoopMode.Background = Brushes.Transparent;
+            BtnLoopMode.ToolTip = "Loop: Off (Click for Repeat Playlist)";
+            break;
+    }
+}
+private void RefreshPlaylistUi()
+{
+    var items = _localPlayer.GetPlaylistItems();
+    PlaylistItemsControl.ItemsSource = items;
+    int count = items.Count;
+    PlaylistEmptyState.Visibility = count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    BtnClearPlaylist.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    PlaylistCountText.Text = count == 0
+        ? "0"
+        : (_localPlayer.CurrentIndex >= 0 ? $"{_localPlayer.CurrentIndex + 1}/{count}" : count.ToString());
+}
+private void PlaylistItem_Click(object sender, RoutedEventArgs e)
+{
+    if ((sender as FrameworkElement)?.DataContext is not PlaylistTrackItem item)
+        return;
+    _useLocalPlayer = true;
+    UpdateMediaModeButtons();
+    _localPlayer.PlayIndex(item.Index);
+}
+private void BtnRemovePlaylistItem_Click(object sender, RoutedEventArgs e)
+{
+    if ((sender as FrameworkElement)?.DataContext is not PlaylistTrackItem item)
+        return;
+    _localPlayer.RemoveTrackAt(item.Index);
+}
+private void BtnClearPlaylist_Click(object sender, RoutedEventArgs e)
+{
+    _localPlayer.ClearPlaylist();
 }
 private void RefreshAppsUi()
 {
@@ -1816,7 +1838,6 @@ private void RefreshShelfUi()
 {
 int count = _shelfService.Items.Count;
 ShelfEmptyState.Visibility = count == 0 ? Visibility.Visible : Visibility.Collapsed;
-QuickShelfCountText.Text = count == 0 ? "Drop files here" : (count == 1 ? "1 file ready" : $"{count} files ready");
 }
 private void ShelfItem_MouseDown(object sender, MouseButtonEventArgs e)
 {
@@ -2081,26 +2102,22 @@ _backdropTimer.Stop();
 }
 private async Task RefreshDesktopSnapshotAsync()
 {
-    if (!_settingsService.Current.UseLiquidGlass || _gamingModeEnabled || Visibility != Visibility.Visible || _hwnd == IntPtr.Zero)
-        return;
-
-    // Avoid DwmFlush hitching mid-animation if a backdrop is already cached
-    if (_backdropService.HasBackdrop && (!_springW.IsSettled || !_springH.IsSettled))
-        return;
-
-    if (BackdropBlurService.IsReducedTransparencyEnabled())
-    {
-        GlassBackdropHost.Opacity = 0;
-        _backdropTimer.Stop();
-        return;
-    }
-
-    bool ok = await _backdropService.CaptureCleanBackdropAsync(this, _hwnd);
-    if (ok && _settingsService.Current.UseLiquidGlass && !_gamingModeEnabled)
-    {
-        RenderLiquidGlassOpticalPass();
-        UpdateNotchVisuals(forceGlassPass: true);
-    }
+if (!_settingsService.Current.UseLiquidGlass || _gamingModeEnabled || Visibility != Visibility.Visible || _hwnd == IntPtr.Zero)
+return;
+if (_backdropService.HasBackdrop && (!_springW.IsSettled || !_springH.IsSettled))
+return;
+if (BackdropBlurService.IsReducedTransparencyEnabled())
+{
+GlassBackdropHost.Opacity = 0;
+_backdropTimer.Stop();
+return;
+}
+bool ok = await _backdropService.CaptureCleanBackdropAsync(this, _hwnd);
+if (ok && _settingsService.Current.UseLiquidGlass && !_gamingModeEnabled)
+{
+RenderLiquidGlassOpticalPass();
+UpdateNotchVisuals(forceGlassPass: true);
+}
 }
 private void RenderLiquidGlassOpticalPass()
 {
@@ -2261,6 +2278,7 @@ HighlightTab(TabBtnSettings, _activeTab == ExpandedTab.Settings);
 HighlightTab(BtnThemeClassic, !_settingsService.Current.UseLiquidGlass);
 HighlightTab(BtnThemeLiquidGlass, _settingsService.Current.UseLiquidGlass);
 UpdateMediaModeButtons();
+UpdateLoopButtonUi();
 ApplyQuickSettingsUi(_quickSettingsService.Current);
 if (ActiveMediaInfo.Thumbnail is null)
 ApplyMediaInfo(ActiveMediaInfo);
@@ -2314,143 +2332,124 @@ _updateCheckTimer.Stop();
 if (!s.ShowAudioVisualizer) _visualizerService.Stop();
 else if (IsAnyMediaPlaying) _visualizerService.Start();
 }
-
 private async void BtnCheckUpdates_Click(object sender, RoutedEventArgs e)
 {
-    await CheckForUpdatesAsync(manual: true);
+await CheckForUpdatesAsync(manual: true);
 }
-
 private async Task CheckForUpdatesAsync(bool manual)
 {
-    if (_gamingModeEnabled && !manual) return;
-    if (_updateService.IsDownloading) return;
-
-    if (manual)
-    {
-        BtnCheckUpdates.IsEnabled = false;
-        BtnCheckUpdates.Content = "Checking...";
-        UpdateStatusText.Text = "Checking GitHub...";
-    }
-
-    var result = await _updateService.CheckForUpdateAsync(_settingsService.Current);
-
-    if (manual)
-    {
-        BtnCheckUpdates.IsEnabled = true;
-        BtnCheckUpdates.Content = "Check Updates";
-    }
-
-    if (result.Status == UpdateCheckStatus.UpdateAvailable && result.Update is not null)
-    {
-        UpdateStatusText.Text = $"{result.Update.VersionTag} available!";
-        if (!manual && string.Equals(
-            _settingsService.Current.SkippedUpdateVersion,
-            result.Update.VersionTag,
-            StringComparison.OrdinalIgnoreCase))
-            return;
-
-        if (!manual && _state == NotchState.Expanded)
-            return;
-
-        ShowUpdateBanner(result.Update);
-    }
-    else if (manual)
-    {
-        UpdateStatusText.Text = result.Message;
-    }
+if (_gamingModeEnabled && !manual) return;
+if (_updateService.IsDownloading) return;
+if (manual)
+{
+BtnCheckUpdates.IsEnabled = false;
+BtnCheckUpdates.Content = "Checking...";
+UpdateStatusText.Text = "Checking GitHub...";
 }
-
+var result = await _updateService.CheckForUpdateAsync(_settingsService.Current);
+if (manual)
+{
+BtnCheckUpdates.IsEnabled = true;
+BtnCheckUpdates.Content = "Check Updates";
+}
+if (result.Status == UpdateCheckStatus.UpdateAvailable && result.Update is not null)
+{
+UpdateStatusText.Text = $"{result.Update.VersionTag} available!";
+if (!manual && string.Equals(
+_settingsService.Current.SkippedUpdateVersion,
+result.Update.VersionTag,
+StringComparison.OrdinalIgnoreCase))
+return;
+if (!manual && _state == NotchState.Expanded)
+return;
+ShowUpdateBanner(result.Update);
+}
+else if (manual)
+{
+UpdateStatusText.Text = result.Message;
+}
+}
 private void ShowUpdateBanner(UpdateInfo info)
 {
-    _pendingUpdate = info;
-    UpdateVersionBadgeText.Text = info.VersionTag;
-    UpdateSizeText.Text = info.SizeLabel;
-    UpdateBannerTitleText.Text = "New Had Island update ready";
-    UpdateBannerSubtitleText.Text = info.ReleaseNotes;
-    UpdateProgressContainer.Visibility = Visibility.Collapsed;
-    UpdateProgressFill.Width = 0;
-    BtnUpdateNow.Visibility = Visibility.Visible;
-    BtnUpdateNow.IsEnabled = true;
-    BtnUpdateNow.Content = "Update";
-    BtnUpdateLater.IsEnabled = true;
-    BtnUpdateLater.Content = "Later";
-
-    TransitionTo(NotchState.UpdateBanner);
-    _updateDismissTimer.Stop();
-    _updateDismissTimer.Start();
+_pendingUpdate = info;
+UpdateVersionBadgeText.Text = info.VersionTag;
+UpdateSizeText.Text = info.SizeLabel;
+UpdateBannerTitleText.Text = "New Had Island update ready";
+UpdateBannerSubtitleText.Text = info.ReleaseNotes;
+UpdateProgressContainer.Visibility = Visibility.Collapsed;
+UpdateProgressFill.Width = 0;
+BtnUpdateNow.Visibility = Visibility.Visible;
+BtnUpdateNow.IsEnabled = true;
+BtnUpdateNow.Content = "Update";
+BtnUpdateLater.IsEnabled = true;
+BtnUpdateLater.Content = "Later";
+TransitionTo(NotchState.UpdateBanner);
+_updateDismissTimer.Stop();
+_updateDismissTimer.Start();
 }
-
 private async void BtnUpdateNow_Click(object sender, RoutedEventArgs e)
 {
-    if (_pendingUpdate is null || _updateService.IsDownloading) return;
-
-    _updateDismissTimer.Stop();
-    BtnUpdateNow.IsEnabled = false;
-    BtnUpdateNow.Content = "0%";
-    BtnUpdateLater.Content = "Cancel";
-    UpdateBannerTitleText.Text = $"Downloading {_pendingUpdate.VersionTag}...";
-    UpdateBannerSubtitleText.Text = "Files will be updated automatically";
-    UpdateProgressContainer.Visibility = Visibility.Visible;
-    UpdateProgressFill.Width = 0;
-
-    var progress = new Progress<(double Ratio, bool Extracting)>(p =>
-    {
-        int pct = (int)Math.Round(p.Ratio * 100);
-        BtnUpdateNow.Content = p.Extracting ? "Extract" : $"{pct}%";
-        if (p.Extracting)
-            UpdateBannerTitleText.Text = $"Extracting {_pendingUpdate.VersionTag}...";
-        double trackW = UpdateProgressContainer.ActualWidth > 10 ? UpdateProgressContainer.ActualWidth : 196.0;
-        UpdateProgressFill.Width = Math.Clamp(p.Ratio, 0, 1) * trackW;
-    });
-
-    string? stagedDir = await _updateService.DownloadAndStageUpdateAsync(_pendingUpdate, progress);
-    if (string.IsNullOrEmpty(stagedDir))
-    {
-        UpdateBannerTitleText.Text = "Update cancelled or failed";
-        UpdateBannerSubtitleText.Text = "Click Retry to try again";
-        BtnUpdateNow.IsEnabled = true;
-        BtnUpdateNow.Content = "Retry";
-        BtnUpdateLater.Content = "Close";
-        return;
-    }
-
-    UpdateBannerTitleText.Text = "Applying update...";
-    UpdateBannerSubtitleText.Text = "Replacing files & restarting Had Island";
-    BtnUpdateNow.Content = "Restart";
-    BtnUpdateLater.IsEnabled = false;
-
-    if (UpdateService.ApplyStagedUpdateAndRestart(stagedDir, _pendingUpdate))
-    {
-        await Task.Delay(250);
-        ExitApplication();
-    }
-    else
-    {
-        BtnUpdateLater.IsEnabled = true;
-        UpdateBannerTitleText.Text = "Permission denied";
-        UpdateBannerSubtitleText.Text = "Could not replace files in app folder";
-        BtnUpdateNow.IsEnabled = true;
-        BtnUpdateNow.Content = "Retry";
-        BtnUpdateLater.Content = "Close";
-    }
+if (_pendingUpdate is null || _updateService.IsDownloading) return;
+_updateDismissTimer.Stop();
+BtnUpdateNow.IsEnabled = false;
+BtnUpdateNow.Content = "0%";
+BtnUpdateLater.Content = "Cancel";
+UpdateBannerTitleText.Text = $"Downloading {_pendingUpdate.VersionTag}...";
+UpdateBannerSubtitleText.Text = "Files will be updated automatically";
+UpdateProgressContainer.Visibility = Visibility.Visible;
+UpdateProgressFill.Width = 0;
+var progress = new Progress<(double Ratio, bool Extracting)>(p =>
+{
+int pct = (int)Math.Round(p.Ratio * 100);
+BtnUpdateNow.Content = p.Extracting ? "Extract" : $"{pct}%";
+if (p.Extracting)
+UpdateBannerTitleText.Text = $"Extracting {_pendingUpdate.VersionTag}...";
+double trackW = UpdateProgressContainer.ActualWidth > 10 ? UpdateProgressContainer.ActualWidth : 196.0;
+UpdateProgressFill.Width = Math.Clamp(p.Ratio, 0, 1) * trackW;
+});
+string? stagedDir = await _updateService.DownloadAndStageUpdateAsync(_pendingUpdate, progress);
+if (string.IsNullOrEmpty(stagedDir))
+{
+UpdateBannerTitleText.Text = "Update cancelled or failed";
+UpdateBannerSubtitleText.Text = "Click Retry to try again";
+BtnUpdateNow.IsEnabled = true;
+BtnUpdateNow.Content = "Retry";
+BtnUpdateLater.Content = "Close";
+return;
 }
-
+UpdateBannerTitleText.Text = "Applying update...";
+UpdateBannerSubtitleText.Text = "Replacing files & restarting Had Island";
+BtnUpdateNow.Content = "Restart";
+BtnUpdateLater.IsEnabled = false;
+if (UpdateService.ApplyStagedUpdateAndRestart(stagedDir, _pendingUpdate))
+{
+await Task.Delay(250);
+ExitApplication();
+}
+else
+{
+BtnUpdateLater.IsEnabled = true;
+UpdateBannerTitleText.Text = "Permission denied";
+UpdateBannerSubtitleText.Text = "Could not replace files in app folder";
+BtnUpdateNow.IsEnabled = true;
+BtnUpdateNow.Content = "Retry";
+BtnUpdateLater.Content = "Close";
+}
+}
 private void BtnUpdateLater_Click(object sender, RoutedEventArgs e)
 {
-    _updateDismissTimer.Stop();
-    if (_updateService.IsDownloading)
-    {
-        _updateService.CancelDownload();
-        return;
-    }
-
-    if (_pendingUpdate is not null && BtnUpdateLater.Content?.ToString() == "Later")
-    {
-        _settingsService.Current.SkippedUpdateVersion = _pendingUpdate.VersionTag;
-        _settingsService.Save();
-    }
-
-    TransitionToIdleState();
+_updateDismissTimer.Stop();
+if (_updateService.IsDownloading)
+{
+_updateService.CancelDownload();
+return;
+}
+if (_pendingUpdate is not null && BtnUpdateLater.Content?.ToString() == "Later")
+{
+_settingsService.Current.SkippedUpdateVersion = _pendingUpdate.VersionTag;
+_settingsService.Save();
+}
+TransitionToIdleState();
 }
 private void BtnExitApp_Click(object sender, RoutedEventArgs e) => ExitApplication();
 private void ExitApplication()
