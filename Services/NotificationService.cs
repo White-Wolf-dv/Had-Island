@@ -21,43 +21,33 @@ using HadIsland.Native;
 
 namespace HadIsland.Services;
 
-/// <summary>
-/// Triple-engine Windows 10/11 notification listener:
-/// 1) WinRT UserNotificationListener (when running with MSIX Package Identity).
-/// 2) Lock-free SQLite WAL snapshot reader on %LOCALAPPDATA%\Microsoft\Windows\Notifications\wpndatabase.db
-///    (handles NULL ExpiryTime, recycled WAL frames, UTF-8/UTF-16 XML payloads, and in-place toast updates).
-/// 3) Zero-overhead Win32 SetWinEventHook + UIA listener on ShellExperienceHost toast popups
-///    (instantly captures transient/ephemeral toasts from Telegram, Discord, NVIDIA App, browsers, etc.).
-/// </summary>
 public sealed partial class NotificationService : IDisposable
 {
     private readonly string _wpnDir;
     private readonly string _wpnDbPath;
     private readonly string _wpnWalPath;
+    private readonly string _wpnShmPath;
     private readonly string _snapDir;
     private readonly string _snapDbPath;
     private readonly string _snapWalPath;
     private readonly string _snapShmPath;
 
-    // Engine 1 (MSIX WinRT)
     private UserNotificationListener? _winRtListener;
     private bool _usingWinRt;
     private bool _winRtAttached;
-
-    // Engine 2 (WPN SQLite WAL)
     private FileSystemWatcher? _watcher;
     private readonly DispatcherTimer _debounceTimer;
     private readonly DispatcherTimer _pollTimer;
     private readonly SemaphoreSlim _syncLock = new(1, 1);
-
-    // Engine 3 (Live Windows Toast Popup Hook)
     private IntPtr _winEventHook;
     private Win32Interop.WinEventDelegate? _winEventProc;
 
-    // Tracking & cross-engine deduplication
     private readonly Dictionary<uint, long> _seenVersions = [];
     private readonly HashSet<uint> _dismissedIds = [];
     private readonly ConcurrentDictionary<string, DateTime> _recentFingerprints = new(StringComparer.OrdinalIgnoreCase);
+
+    private string? _lastWpnSignature;
+    private bool _legacySnapCleaned;
     private uint _syntheticIdCounter = 900_000;
     private uint _liveToastIdCounter = 700_000;
     private bool _initialSyncDone;
@@ -65,7 +55,6 @@ public sealed partial class NotificationService : IDisposable
 
     public ObservableCollection<NotificationItem> Items { get; } = [];
     public bool IsAccessGranted { get; private set; }
-
     public event Action<NotificationItem>? NewNotificationReceived;
 
     [GeneratedRegex(@"<text\b[^>]*>(.*?)</text>", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
@@ -81,21 +70,21 @@ public sealed partial class NotificationService : IDisposable
             "Microsoft", "Windows", "Notifications");
         _wpnDbPath = Path.Combine(_wpnDir, "wpndatabase.db");
         _wpnWalPath = Path.Combine(_wpnDir, "wpndatabase.db-wal");
+        _wpnShmPath = Path.Combine(_wpnDir, "wpndatabase.db-shm");
 
         _snapDir = Path.Combine(Path.GetTempPath(), "HadIsland_WpnSnap");
         _snapDbPath = Path.Combine(_snapDir, "wpndatabase.db");
         _snapWalPath = Path.Combine(_snapDir, "wpndatabase.db-wal");
         _snapShmPath = Path.Combine(_snapDir, "wpndatabase.db-shm");
 
-        _debounceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(160) };
+        _debounceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         _debounceTimer.Tick += async (_, _) =>
         {
             _debounceTimer.Stop();
             await SyncNotificationsAsync();
         };
 
-        // Unconditional 1.8s poll avoids NTFS open-WAL metadata caching misses
-        _pollTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1800) };
+        _pollTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
         _pollTimer.Tick += async (_, _) => await SyncNotificationsAsync();
     }
 
@@ -105,6 +94,7 @@ public sealed partial class NotificationService : IDisposable
         {
             _usingWinRt = true;
             IsAccessGranted = true;
+            CleanupSnapDir();
             await SyncNotificationsAsync();
             _pollTimer.Start();
             return;
@@ -117,10 +107,6 @@ public sealed partial class NotificationService : IDisposable
         await SyncNotificationsAsync();
         _pollTimer.Start();
     }
-
-    // =========================================================================
-    // Engine 1: Packaged WinRT UserNotificationListener
-    // =========================================================================
 
     private async Task<bool> TryInitializeWinRtAsync()
     {
@@ -148,10 +134,6 @@ public sealed partial class NotificationService : IDisposable
 
     private void OnWinRtNotificationChanged(UserNotificationListener sender, UserNotificationChangedEventArgs args)
         => _ = SyncNotificationsAsync();
-
-    // =========================================================================
-    // Engine 3: Real-Time Win32 Toast Popup Hook (Transient & Instant Capture)
-    // =========================================================================
 
     private void StartLiveToastPopupHook()
     {
@@ -182,7 +164,6 @@ public sealed partial class NotificationService : IDisposable
         if (_disposed || hwnd == IntPtr.Zero || idObject != Win32Interop.OBJID_WINDOW || idChild != Win32Interop.CHILDID_SELF)
             return;
 
-        // Ultra-fast class filter: Windows 10/11 Toast banners live inside Windows.UI.Core.CoreWindow
         var sb = new StringBuilder(64);
         int len = Win32Interop.GetClassName(hwnd, sb, sb.Capacity);
         if (len <= 0 || !sb.ToString().Equals("Windows.UI.Core.CoreWindow", StringComparison.Ordinal))
@@ -192,7 +173,6 @@ public sealed partial class NotificationService : IDisposable
         {
             try
             {
-                // Verify process is ShellExperienceHost (hosts Windows Toast popups)
                 Win32Interop.GetWindowThreadProcessId(hwnd, out uint pid);
                 if (pid == 0) return;
 
@@ -207,17 +187,12 @@ public sealed partial class NotificationService : IDisposable
                 if (!procName.Equals("ShellExperienceHost", StringComparison.OrdinalIgnoreCase))
                     return;
 
-                // Give XAML Toast visual tree a moment to populate text elements
                 await Task.Delay(90);
-
-                // First trigger an immediate DB sync so persistent notifications get their real DB row + icon
                 _ = SyncNotificationsAsync();
 
-                // Inspect UIA tree to catch transient/ephemeral toasts that never persist to wpndatabase.db
                 var toastItem = TryExtractToastFromUia(hwnd);
                 if (toastItem is null) return;
 
-                // Wait briefly to let DB engine claim it with full avatar/icon if it was persisted
                 await Task.Delay(260);
                 if (IsRecentlySeen(toastItem.Title, toastItem.Body))
                     return;
@@ -247,7 +222,6 @@ public sealed partial class NotificationService : IDisposable
             var root = AutomationElement.FromHandle(hwnd);
             if (root is null) return null;
 
-            // Ensure this CoreWindow is specifically a Toast Notification (not Start Menu / Calendar / Quick Settings)
             var toastMarker = root.FindFirst(
                 TreeScope.Descendants,
                 new OrCondition(
@@ -333,23 +307,17 @@ public sealed partial class NotificationService : IDisposable
         }
     }
 
-    // =========================================================================
-    // Engine 2: Native Windows Notification Center SQLite WAL Reader
-    // =========================================================================
-
     private void StartWpnWatcher()
     {
         try
         {
             if (!Directory.Exists(_wpnDir)) return;
-
             _watcher = new FileSystemWatcher(_wpnDir, "wpndatabase.db*")
             {
                 NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.CreationTime,
                 IncludeSubdirectories = false,
                 EnableRaisingEvents = true
             };
-
             _watcher.Changed += OnWpnFileChanged;
             _watcher.Created += OnWpnFileChanged;
         }
@@ -370,7 +338,6 @@ public sealed partial class NotificationService : IDisposable
     {
         if (_disposed) return;
         if (!await _syncLock.WaitAsync(0)) return;
-
         try
         {
             if (_usingWinRt && _winRtListener is not null)
@@ -388,7 +355,6 @@ public sealed partial class NotificationService : IDisposable
     private async Task SyncFromWinRtAsync()
     {
         if (_winRtListener is null) return;
-
         var toastList = await _winRtListener.GetNotificationsAsync(NotificationKinds.Toast);
         var activeIds = new HashSet<uint>();
         var newlyArrived = new List<NotificationItem>();
@@ -397,7 +363,6 @@ public sealed partial class NotificationService : IDisposable
         {
             activeIds.Add(notif.Id);
             long version = notif.CreationTime.UtcTicks;
-
             if (_dismissedIds.Contains(notif.Id)) continue;
             if (_seenVersions.TryGetValue(notif.Id, out long prevVer) && prevVer == version) continue;
 
@@ -417,23 +382,109 @@ public sealed partial class NotificationService : IDisposable
     {
         if (!File.Exists(_wpnDbPath)) return;
 
-        var (activeIds, newlyArrived) = await Task.Run(ReadWpnDatabaseSnapshot);
+        string currentSignature = ComputeWpnSignature();
+        if (_initialSyncDone && string.Equals(currentSignature, _lastWpnSignature, StringComparison.Ordinal))
+            return;
+
+        var (activeIds, newlyArrived) = await Task.Run(ReadWpnDatabase);
         if (activeIds is null) return;
 
+        _lastWpnSignature = currentSignature;
         IsAccessGranted = true;
         await ApplySyncedNotificationsAsync(activeIds, newlyArrived);
     }
 
-    private (HashSet<uint>? ActiveIds, List<NotificationItem> NewlyArrived) ReadWpnDatabaseSnapshot()
+    private string ComputeWpnSignature()
+    {
+        var sb = new StringBuilder(160);
+        AppendFileFingerprint(sb, _wpnDbPath, headerBytesToRead: 100);
+        sb.Append('|');
+        AppendFileFingerprint(sb, _wpnWalPath, headerBytesToRead: 32);
+        sb.Append('|');
+        AppendFileFingerprint(sb, _wpnShmPath, headerBytesToRead: 96);
+        return sb.ToString();
+    }
+
+    private static void AppendFileFingerprint(StringBuilder sb, string path, int headerBytesToRead)
+    {
+        try
+        {
+            if (!File.Exists(path))
+            {
+                sb.Append('0');
+                return;
+            }
+
+            using var fs = new FileStream(
+                path,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete,
+                bufferSize: 128,
+                FileOptions.None);
+
+            long len = fs.Length;
+            long mtime = File.GetLastWriteTimeUtc(path).Ticks;
+            sb.Append(len).Append(':').Append(mtime).Append(':');
+
+            int toRead = (int)Math.Min(len, headerBytesToRead);
+            if (toRead > 0)
+            {
+                Span<byte> buf = stackalloc byte[toRead];
+                int read = fs.Read(buf);
+                ulong hash = 14695981039346656037UL;
+                for (int i = 0; i < read; i++)
+                {
+                    hash ^= buf[i];
+                    hash *= 1099511628211UL;
+                }
+                sb.Append(hash.ToString("X16"));
+            }
+        }
+        catch
+        {
+            sb.Append("err");
+        }
+    }
+
+    private (HashSet<uint>? ActiveIds, List<NotificationItem> NewlyArrived) ReadWpnDatabase()
     {
         var activeIds = new HashSet<uint>();
         var newlyArrived = new List<NotificationItem>();
 
+        // 1. Primary path: direct ReadOnly query (0 bytes written to disk)
+        try
+        {
+            string directConnStr = new SqliteConnectionStringBuilder
+            {
+                DataSource = _wpnDbPath,
+                Mode = SqliteOpenMode.ReadOnly,
+                Pooling = false,
+                DefaultTimeout = 1
+            }.ToString();
+
+            using var conn = new SqliteConnection(directConnStr);
+            conn.Open();
+            QueryWpnConnection(conn, activeIds, newlyArrived);
+
+            if (!_legacySnapCleaned)
+            {
+                _legacySnapCleaned = true;
+                CleanupSnapDir();
+            }
+
+            return (activeIds, newlyArrived);
+        }
+        catch
+        {
+            activeIds.Clear();
+            newlyArrived.Clear();
+        }
+
+        // 2. Fallback path: snapshot copy only if live DB is exclusively locked
         try
         {
             Directory.CreateDirectory(_snapDir);
-
-            // Copy live DB + WAL with FileShare.ReadWrite | Delete (never blocks WpnUserService)
             CopyFileShared(_wpnDbPath, _snapDbPath);
 
             if (File.Exists(_wpnWalPath))
@@ -441,104 +492,123 @@ public sealed partial class NotificationService : IDisposable
             else if (File.Exists(_snapWalPath))
                 TryDeleteFile(_snapWalPath);
 
-            // Remove stale -shm so SQLite reconstructs fresh WAL index from copied -wal
             TryDeleteFile(_snapShmPath);
 
-            string connStr = new SqliteConnectionStringBuilder
+            string snapConnStr = new SqliteConnectionStringBuilder
             {
                 DataSource = _snapDbPath,
                 Mode = SqliteOpenMode.ReadWrite,
-                Pooling = false
+                Pooling = false,
+                DefaultTimeout = 2
             }.ToString();
 
-            using var conn = new SqliteConnection(connStr);
+            using var conn = new SqliteConnection(snapConnStr);
             conn.Open();
-
-            // Load HandlerAssets (DisplayName & IconUri per HandlerId)
-            var displayNames = new Dictionary<long, string>();
-            var iconPaths = new Dictionary<long, string>();
-            if (TableExists(conn, "HandlerAssets"))
-            {
-                using var assetCmd = conn.CreateCommand();
-                assetCmd.CommandText = "SELECT HandlerId, AssetKey, AssetValue FROM HandlerAssets WHERE AssetKey IN ('DisplayName', 'IconUri', 'Square44x44Logo', 'Logo')";
-                using var ar = assetCmd.ExecuteReader();
-                while (ar.Read())
-                {
-                    if (ar.IsDBNull(0) || ar.IsDBNull(1) || ar.IsDBNull(2)) continue;
-                    long hid = ar.GetInt64(0);
-                    string key = ar.GetString(1);
-                    string val = ar.GetString(2);
-
-                    if (key == "DisplayName" && !string.IsNullOrWhiteSpace(val) && !val.StartsWith("ms-resource:", StringComparison.OrdinalIgnoreCase))
-                        displayNames[hid] = val;
-                    else if (!string.IsNullOrWhiteSpace(val) && !iconPaths.ContainsKey(hid))
-                        iconPaths[hid] = val;
-                }
-            }
-
-            // CRITICAL FIX: Include rows where ExpiryTime IS NULL or <= 0 (used by Telegram, Discord & Win32 desktop apps!)
-            bool hasExpiry = ColumnExists(conn, "Notification", "ExpiryTime");
-            long nowFileTime = DateTime.UtcNow.ToFileTimeUtc();
-
-            using var cmd = conn.CreateCommand();
-            cmd.CommandText = hasExpiry
-                ? @"SELECT n.Id, n.Payload, n.ArrivalTime, n.HandlerId, COALESCE(h.PrimaryId, '')
-                    FROM Notification n
-                    LEFT JOIN NotificationHandler h ON n.HandlerId = h.RecordId
-                    WHERE LOWER(COALESCE(n.Type, 'toast')) = 'toast'
-                      AND (n.ExpiryTime IS NULL OR n.ExpiryTime <= 0 OR n.ExpiryTime > @nowFt)
-                    ORDER BY n.ArrivalTime DESC, n.Id DESC
-                    LIMIT 50"
-                : @"SELECT n.Id, n.Payload, n.ArrivalTime, n.HandlerId, COALESCE(h.PrimaryId, '')
-                    FROM Notification n
-                    LEFT JOIN NotificationHandler h ON n.HandlerId = h.RecordId
-                    WHERE LOWER(COALESCE(n.Type, 'toast')) = 'toast'
-                    ORDER BY n.ArrivalTime DESC, n.Id DESC
-                    LIMIT 50";
-
-            if (hasExpiry)
-                cmd.Parameters.AddWithValue("@nowFt", nowFileTime);
-
-            using var reader = cmd.ExecuteReader();
-            while (reader.Read())
-            {
-                uint id = unchecked((uint)reader.GetInt64(0));
-                long arrivalFt = reader.IsDBNull(2) ? 0 : reader.GetInt64(2);
-                activeIds.Add(id);
-
-                if (_dismissedIds.Contains(id))
-                    continue;
-
-                // Track (Id, ArrivalTime) so in-place updated notifications from Telegram/chats still pop up!
-                if (_seenVersions.TryGetValue(id, out long prevArrival) && prevArrival == arrivalFt)
-                    continue;
-
-                _seenVersions[id] = arrivalFt;
-
-                string xmlPayload = ReadPayloadString(reader, 1);
-                long handlerId = reader.IsDBNull(3) ? 0 : reader.GetInt64(3);
-                string primaryId = reader.IsDBNull(4) ? string.Empty : reader.GetString(4);
-
-                displayNames.TryGetValue(handlerId, out string? assetDisplayName);
-                iconPaths.TryGetValue(handlerId, out string? assetIconPath);
-
-                var parsed = ParseWpnToastRow(id, xmlPayload, arrivalFt, primaryId, assetDisplayName, assetIconPath);
-                if (parsed is not null)
-                {
-                    if (_initialSyncDone && IsRecentlySeen(parsed.Title, parsed.Body))
-                        continue;
-
-                    MarkRecentlySeen(parsed.Title, parsed.Body);
-                    newlyArrived.Add(parsed);
-                }
-            }
-
+            QueryWpnConnection(conn, activeIds, newlyArrived);
             return (activeIds, newlyArrived);
         }
         catch
         {
             return (null, newlyArrived);
         }
+    }
+
+    private void QueryWpnConnection(
+        SqliteConnection conn,
+        HashSet<uint> activeIds,
+        List<NotificationItem> newlyArrived)
+    {
+        var displayNames = new Dictionary<long, string>();
+        var iconPaths = new Dictionary<long, string>();
+
+        if (TableExists(conn, "HandlerAssets"))
+        {
+            using var assetCmd = conn.CreateCommand();
+            assetCmd.CommandText = "SELECT HandlerId, AssetKey, AssetValue FROM HandlerAssets WHERE AssetKey IN ('DisplayName', 'IconUri', 'Square44x44Logo', 'Logo')";
+            using var ar = assetCmd.ExecuteReader();
+            while (ar.Read())
+            {
+                if (ar.IsDBNull(0) || ar.IsDBNull(1) || ar.IsDBNull(2)) continue;
+                long hid = ar.GetInt64(0);
+                string key = ar.GetString(1);
+                string val = ar.GetString(2);
+                if (key == "DisplayName" && !string.IsNullOrWhiteSpace(val) && !val.StartsWith("ms-resource:", StringComparison.OrdinalIgnoreCase))
+                    displayNames[hid] = val;
+                else if (!string.IsNullOrWhiteSpace(val) && !iconPaths.ContainsKey(hid))
+                    iconPaths[hid] = val;
+            }
+        }
+
+        bool hasExpiry = ColumnExists(conn, "Notification", "ExpiryTime");
+        long nowFileTime = DateTime.UtcNow.ToFileTimeUtc();
+
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = hasExpiry
+            ? @"SELECT n.Id, n.Payload, n.ArrivalTime, n.HandlerId, COALESCE(h.PrimaryId, '')
+                FROM Notification n
+                LEFT JOIN NotificationHandler h ON n.HandlerId = h.RecordId
+                WHERE LOWER(COALESCE(n.Type, 'toast')) = 'toast'
+                  AND (n.ExpiryTime IS NULL OR n.ExpiryTime <= 0 OR n.ExpiryTime > @nowFt)
+                ORDER BY n.ArrivalTime DESC, n.Id DESC
+                LIMIT 50"
+            : @"SELECT n.Id, n.Payload, n.ArrivalTime, n.HandlerId, COALESCE(h.PrimaryId, '')
+                FROM Notification n
+                LEFT JOIN NotificationHandler h ON n.HandlerId = h.RecordId
+                WHERE LOWER(COALESCE(n.Type, 'toast')) = 'toast'
+                ORDER BY n.ArrivalTime DESC, n.Id DESC
+                LIMIT 50";
+
+        if (hasExpiry)
+            cmd.Parameters.AddWithValue("@nowFt", nowFileTime);
+
+        var pendingVersions = new List<(uint Id, long ArrivalFt)>();
+
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+        {
+            uint id = unchecked((uint)reader.GetInt64(0));
+            long arrivalFt = reader.IsDBNull(2) ? 0 : reader.GetInt64(2);
+            activeIds.Add(id);
+
+            if (_dismissedIds.Contains(id))
+                continue;
+            if (_seenVersions.TryGetValue(id, out long prevArrival) && prevArrival == arrivalFt)
+                continue;
+
+            pendingVersions.Add((id, arrivalFt));
+
+            string xmlPayload = ReadPayloadString(reader, 1);
+            long handlerId = reader.IsDBNull(3) ? 0 : reader.GetInt64(3);
+            string primaryId = reader.IsDBNull(4) ? string.Empty : reader.GetString(4);
+
+            displayNames.TryGetValue(handlerId, out string? assetDisplayName);
+            iconPaths.TryGetValue(handlerId, out string? assetIconPath);
+
+            var parsed = ParseWpnToastRow(id, xmlPayload, arrivalFt, primaryId, assetDisplayName, assetIconPath);
+            if (parsed is not null)
+            {
+                if (_initialSyncDone && IsRecentlySeen(parsed.Title, parsed.Body))
+                    continue;
+                newlyArrived.Add(parsed);
+            }
+        }
+
+        // Commit state only after the query finishes cleanly
+        foreach (var (id, arrivalFt) in pendingVersions)
+            _seenVersions[id] = arrivalFt;
+
+        foreach (var item in newlyArrived)
+            MarkRecentlySeen(item.Title, item.Body);
+    }
+
+    private void CleanupSnapDir()
+    {
+        try
+        {
+            if (Directory.Exists(_snapDir))
+                Directory.Delete(_snapDir, recursive: true);
+        }
+        catch { }
     }
 
     private async Task ApplySyncedNotificationsAsync(HashSet<uint> activeIds, List<NotificationItem> newlyArrived)
@@ -548,7 +618,6 @@ public sealed partial class NotificationService : IDisposable
 
         await app.Dispatcher.InvokeAsync(() =>
         {
-            // Remove DB notifications dismissed externally in Windows Action Center
             for (int i = Items.Count - 1; i >= 0; i--)
             {
                 if (!Items[i].IsSynthetic && !activeIds.Contains(Items[i].Id))
@@ -557,7 +626,6 @@ public sealed partial class NotificationService : IDisposable
 
             foreach (var item in newlyArrived.OrderBy(n => n.Timestamp))
             {
-                // Replace existing item if same Id was updated in-place
                 var existing = Items.FirstOrDefault(x => !x.IsSynthetic && x.Id == item.Id);
                 if (existing is not null)
                     Items.Remove(existing);
@@ -591,7 +659,6 @@ public sealed partial class NotificationService : IDisposable
         {
             string cleanXml = SanitizeXmlString(xmlPayload);
             bool parsedByXDoc = false;
-
             try
             {
                 var doc = XDocument.Parse(cleanXml);
@@ -607,7 +674,6 @@ public sealed partial class NotificationService : IDisposable
                 var images = doc.Descendants()
                     .Where(e => e.Name.LocalName.Equals("image", StringComparison.OrdinalIgnoreCase))
                     .ToList();
-
                 var appLogo = images.FirstOrDefault(e =>
                     string.Equals(e.Attribute("placement")?.Value, "appLogoOverride", StringComparison.OrdinalIgnoreCase));
                 xmlImagePath = (appLogo ?? images.FirstOrDefault())?.Attribute("src")?.Value;
@@ -615,7 +681,6 @@ public sealed partial class NotificationService : IDisposable
             }
             catch { }
 
-            // Resilient Regex fallback if a 3rd-party app emitted malformed XML (unescaped '&', etc.)
             if (!parsedByXDoc)
             {
                 var matches = TextTagRegex().Matches(cleanXml);
@@ -626,7 +691,6 @@ public sealed partial class NotificationService : IDisposable
                     if (!string.IsNullOrWhiteSpace(val))
                         extracted.Add(val);
                 }
-
                 if (extracted.Count > 0) title = extracted[0];
                 if (extracted.Count > 1) body = string.Join(" — ", extracted.Skip(1));
 
@@ -638,7 +702,6 @@ public sealed partial class NotificationService : IDisposable
 
         if (string.IsNullOrWhiteSpace(title) && string.IsNullOrWhiteSpace(body))
             return null;
-
         if (string.IsNullOrWhiteSpace(title))
             title = appName;
 
@@ -688,7 +751,6 @@ public sealed partial class NotificationService : IDisposable
         object val = reader.GetValue(ordinal);
         if (val is byte[] bytes && bytes.Length > 0)
         {
-            // Detect UTF-16LE payload (BOM FF FE or ASCII '<' followed by 0x00)
             if ((bytes.Length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE) ||
                 (bytes.Length >= 4 && bytes[0] == (byte)'<' && bytes[1] == 0x00))
             {
@@ -703,7 +765,6 @@ public sealed partial class NotificationService : IDisposable
     {
         if (!string.IsNullOrWhiteSpace(assetDisplayName))
             return assetDisplayName.Trim();
-
         if (string.IsNullOrWhiteSpace(primaryId))
             return "Windows";
 
@@ -758,7 +819,6 @@ public sealed partial class NotificationService : IDisposable
         string key = $"{title.Trim()}|{body.Trim()}";
         DateTime now = DateTime.UtcNow;
         _recentFingerprints[key] = now;
-
         if (_recentFingerprints.Count > 80)
         {
             foreach (var kv in _recentFingerprints)
@@ -772,7 +832,6 @@ public sealed partial class NotificationService : IDisposable
     private static BitmapImage? TryLoadImageFromPath(string? rawUriOrPath)
     {
         if (string.IsNullOrWhiteSpace(rawUriOrPath)) return null;
-
         try
         {
             string localPath = rawUriOrPath.Trim();
@@ -819,7 +878,6 @@ public sealed partial class NotificationService : IDisposable
             IntPtr res = Win32Interop.SHGetFileInfo(
                 candidate, 0, ref shfi, (uint)Marshal.SizeOf(shfi),
                 Win32Interop.SHGFI_ICON | Win32Interop.SHGFI_LARGEICON);
-
             if (res == IntPtr.Zero || shfi.hIcon == IntPtr.Zero) return null;
 
             try
@@ -881,15 +939,10 @@ public sealed partial class NotificationService : IDisposable
         try { if (File.Exists(path)) File.Delete(path); } catch { }
     }
 
-    // =========================================================================
-    // Public Actions (Dismiss / Clear / Test)
-    // =========================================================================
-
     public void Dismiss(NotificationItem item)
     {
         Items.Remove(item);
         _dismissedIds.Add(item.Id);
-
         if (!item.IsSynthetic && _usingWinRt && _winRtListener is not null)
         {
             try { _winRtListener.RemoveNotification(item.Id); } catch { }
@@ -900,7 +953,6 @@ public sealed partial class NotificationService : IDisposable
     {
         var copy = Items.ToList();
         Items.Clear();
-
         foreach (var item in copy)
         {
             _dismissedIds.Add(item.Id);
@@ -922,7 +974,6 @@ public sealed partial class NotificationService : IDisposable
             Timestamp = DateTime.Now,
             IsSynthetic = true
         };
-
         Items.Insert(0, sample);
         NewNotificationReceived?.Invoke(sample);
     }
@@ -934,7 +985,6 @@ public sealed partial class NotificationService : IDisposable
             string appName = notif.AppInfo?.DisplayInfo?.DisplayName ?? "Windows";
             var binding = notif.Notification?.Visual?.GetBinding(KnownNotificationBindings.ToastGeneric);
             var textElements = binding?.GetTextElements()?.ToList() ?? [];
-
             string title = textElements.Count > 0 ? textElements[0].Text : appName;
             string body = textElements.Count > 1
                 ? string.Join(" — ", textElements.Skip(1).Select(t => t.Text).Where(t => !string.IsNullOrWhiteSpace(t)))
@@ -1016,6 +1066,7 @@ public sealed partial class NotificationService : IDisposable
             _winRtAttached = false;
         }
 
+        CleanupSnapDir();
         _syncLock.Dispose();
     }
 }

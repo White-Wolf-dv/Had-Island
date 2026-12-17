@@ -322,7 +322,7 @@ Padding="5,0.5"
 Margin="6,0,0,0"
 VerticalAlignment="Center">
 <TextBlock x:Name="UpdateVersionBadgeText"
-Text="v1.0.6"
+Text="v1.0.8"
 Foreground="White"
 FontSize="9.5"
 FontWeight="Bold"/>
@@ -1925,7 +1925,7 @@ Margin="0,0,8,0"/>
 <ColumnDefinition Width="Auto"/>
 </Grid.ColumnDefinitions>
 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-<TextBlock x:Name="SettingsVersionText" Text="v1.0.5" Foreground="#99FFFFFF" FontSize="10.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+<TextBlock x:Name="SettingsVersionText" Text="v1.0.8" Foreground="#99FFFFFF" FontSize="10.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
 <TextBlock Text=" • " Foreground="#44FFFFFF" FontSize="10.5" VerticalAlignment="Center"/>
 <TextBlock x:Name="UpdateStatusText" Text="Auto-update ready" Foreground="#77FFFFFF" FontSize="10" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="220"/>
 </StackPanel>
